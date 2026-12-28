@@ -1,0 +1,10 @@
+# REDACTED REAL CAPTURE (Galaxy S22+, One UI 8 / Android 16, Google Maps ES)
+# Real street/stop names replaced with synthetic shape-preserving names; zero PII.
+11-13 11:59:27.009 D MapsCOMS-Capture: capture package=com.google.android.apps.maps postTime=1794581966743 lengths=category=10 channelId=3 group=3 android.title=49 android.text=29
+11-13 11:59:27.011 D MapsCOMS-Capture: android.title=Camina a Avenida Central Y Calle Norte
+11-13 11:59:27.013 D MapsCOMS-Capture: android.text=​​103​ sale en 5 min, y 8 min
+11-13 12:01:30.000 D MapsCOMS-Capture: android.title=Camina a Estacion Norte
+11-13 12:01:30.000 D MapsCOMS-Capture: android.text=​​A​ sale en 2 min, y 5 min
+11-13 12:03:52.680 D MapsCOMS-Capture: capture package=com.google.android.apps.maps postTime=1794582232640 lengths=category=10 channelId=3 group=3 android.title=26 android.text=39
+11-13 12:03:52.680 D MapsCOMS-Capture: android.title=Sube en ​​A​ Terminal Sur
+11-13 12:03:52.681 D MapsCOMS-Capture: android.text=en 1 min, y 4 min · desde Estacion Norte

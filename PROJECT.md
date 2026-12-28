@@ -19,7 +19,7 @@ MapsCOMS solves this by reading Google Maps navigation notifications on the phon
 1. Display the user's current stop, next stop, remaining stops, and ETA on the Wear OS watch during active Google Maps public transport navigation.
 2. Trigger a vibration alert when the user is approaching their destination (configurable threshold, default: 2 stops remaining).
 3. Provide a phone-side settings interface to configure alert preferences, permissions, and service status.
-4. Operate reliably across Android 13 (One UI 5.1 on Galaxy S22+) and Wear OS 5 (One UI 8 Watch on Galaxy Watch7).
+4. Operate reliably on the target devices — Samsung Galaxy S22+ running One UI 8 (Android 16, API 36) and Samsung Galaxy Watch7 running One UI 8 Watch (Wear OS 6, API 36) — while maintaining a minimum supported floor of Android 13 (API 33) and Wear OS 5 (API 34).
 5. Require no third-party transit APIs or manual route input — the app passively reads Google Maps navigation state.
 
 ### Non-Goals
@@ -27,17 +27,19 @@ MapsCOMS solves this by reading Google Maps navigation notifications on the phon
 1. Building a full transit navigation app from scratch. The app does not plan routes or search for destinations.
 2. Supporting transit apps other than Google Maps.
 3. Providing turn-by-turn walking directions at the destination.
-4. Supporting devices older than Android 13 or Wear OS 5.
+4. Supporting devices older than Android 13 (API 33) or Wear OS 5 (API 34).
 5. Offering offline route caching or trip history storage.
 
 ## 4. Target Devices and OS Versions
 
 | Device | Model | OS Version | Android API Level |
 |--------|-------|------------|-------------------|
-| Phone | Samsung Galaxy S22+ | One UI 5.1 (Android 13) | API 33 |
-| Watch | Samsung Galaxy Watch7 | One UI 8 Watch (Wear OS 5) | API 34 |
+| Phone (target) | Samsung Galaxy S22+ | One UI 8 (Android 16) | API 36 |
+| Watch (target) | Samsung Galaxy Watch7 | One UI 8 Watch (Wear OS 6) | API 36 |
 
 **Minimum supported versions:** Android 13 (API 33) for the phone app, Wear OS 5 (API 34) for the watch app.
+
+**Tested and targeted versions:** Android 16 (API 36) on Galaxy S22+, Wear OS 6 (API 36) on Galaxy Watch7. All development and testing should be performed on these target devices. <!-- TODO: verify Android 16 notification behavior on actual device -->
 
 ## 5. Chosen Approach: Reading Google Maps Notifications
 
@@ -99,13 +101,13 @@ The phone app uses `NotificationListenerService` (NLSS) to observe notifications
 ### Phone App
 | Component | Technology | Version |
 |-----------|-----------|---------|
-| Language | Kotlin | 2.0+ |
-| UI Framework | Jetpack Compose | 1.6+ |
+| Language | Kotlin | 2.1+ |
+| UI Framework | Jetpack Compose | Compose BOM 2025.x |
 | Architecture | MVVM (Model-View-ViewModel) | — |
 | Notification Access | `NotificationListenerService` | API 18+ |
-| Foreground Service | `ForegroundServiceType.notification` | API 34+ |
-| Inter-Process Communication | Wearable Data Layer Message API | Wearable 20+ |
-| Dependency Injection | Hilt | 2.51+ |
+| Foreground Service | `FOREGROUND_SERVICE_CONNECTED_DEVICE` | API 34+ |
+| Inter-Process Communication | Wearable Data Layer (Data Item + Message API) | Wearable 20+ |
+| Dependency Injection | Hilt | 2.52+ |
 | Asynchronous Operations | Kotlin Coroutines + Flow | 1.7+ |
 | Local Storage | DataStore (Preferences) | 1.1+ |
 | Vibration | `VibrationEffect` API | API 26+ |
@@ -113,800 +115,676 @@ The phone app uses `NotificationListenerService` (NLSS) to observe notifications
 ### Wear OS App
 | Component | Technology | Version |
 |-----------|-----------|---------|
-| Language | Kotlin | 2.0+ |
-| UI Framework | Compose for Wear OS | 1.0+ |
+| Language | Kotlin | 2.1+ |
+| UI Framework | Compose for Wear OS | 1.5+ |
 | Architecture | MVVM | — |
-| Phone-Watch Communication | Wearable Data Layer Message API | Wearable 20+ |
+| Phone-Watch Communication | Wearable Data Layer (Data Item + Message API) | Wearable 20+ |
 | Haptic Feedback | `HapticFeedback` (Compose Wear) | — |
-| Dependency Injection | Hilt | 2.51+ |
+| Dependency Injection | Hilt | 2.52+ |
 | Asynchronous Operations | Kotlin Coroutines + Flow | 1.7+ |
 
 ### Shared / Build
 | Component | Technology | Version |
 |-----------|-----------|---------|
-| Build System | Gradle (Kotlin DSL) | 8.5+ |
-| Kotlin Version | 2.0.20+ | — |
-| Android Gradle Plugin | 8.2+ | — |
+| Build System | Gradle (Kotlin DSL) | 8.7+ |
+| Kotlin Version | 2.1+ | — |
+| Android Gradle Plugin | 8.7+ | — |
 | Minimum SDK | API 33 (Phone) / API 34 (Wear) | — |
-| Target SDK | API 34 | — |
-| Material Design | Material 3 (Compose) | 1.2+ |
+| Target SDK | API 36 | — |
+| Material Design | Material 3 (Compose) | latest stable |
 
 ### Dependencies (Phone App)
 ```gradle
+// Compose BOM (manages all Compose versions)
+implementation(platform("androidx.compose:compose-bom:2025.01.00")) // latest stable
+implementation("androidx.compose.ui:ui")
+implementation("androidx.compose.ui:ui-tooling-preview")
+implementation("androidx.compose.material3:material3")
+
 // Hilt
-implementation("com.google.dagger:hilt-android:2.51.1")
-kapt("com.google.dagger:hilt-compiler:2.51.1")
+implementation("com.google.dagger:hilt-android:2.52")
+kapt("com.google.dagger:hilt-compiler:2.52")
 
 // DataStore
 implementation("androidx.datastore:datastore-preferences:1.1.1")
 
 // Coroutines
-implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
-implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.7.3")
+implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
 
 // Lifecycle + ViewModel
-implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.7.0")
-implementation("androidx.lifecycle:lifecycle-runtime-compose:2.7.0")
+implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7") // latest stable
+implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
 
 // Wearable Data Layer (phone side)
-implementation("androidx.wear:wear:1.3.0")
-implementation("androidx.wear.wearable:wearable:2.0.0")
+implementation("androidx.wear.wearable:wearable:2.0.0") // latest stable
 ```
 
 ### Dependencies (Wear OS App)
 ```gradle
 // Compose for Wear OS
-implementation("androidx.wear.compose:compose-material:1.3.1")
-implementation("androidx.wear.compose:compose-foundation:1.3.1")
-implementation("androidx.wear.compose:compose-navigation:1.3.1")
+implementation("androidx.wear.compose:compose-material:1.5.0") // latest stable
+implementation("androidx.wear.compose:compose-foundation:1.5.0")
+implementation("androidx.wear.compose:compose-navigation:1.5.0")
 
 // Wearable Data Layer (wear side)
-implementation("androidx.wear.wearable:wearable:2.0.0")
+implementation("androidx.wear.wearable:wearable:2.0.0") // latest stable
 
 // Hilt
-implementation("com.google.dagger:hilt-android:2.51.1")
-kapt("com.google.dagger:hilt-compiler:2.51.1")
+implementation("com.google.dagger:hilt-android:2.52")
+kapt("com.google.dagger:hilt-compiler:2.52")
 
 // Coroutines
-implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
-implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.7.3")
+implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
+
+// Serialization (for TransitData JSON)
+implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.1") // latest stable
 ```
 
 ## 9. Architecture Overview
 
-### High-Level Component Diagram
+### High-Level Architecture
 
 ```
-+----------------------------------------------------------+
-|                     PHONE APP                             |
-|  +----------------------------------------------------+  |
-|  |           Foreground Service (NLSS)                 |  |
-|  |  +---------------+  +--------------+  +---------+  |  |
-|  |  | Notification  |  |  Parser      |  | Local   |  |  |
-|  |  | Listener      |--|  & Filter    |--| Broadcast|  |  |
-|  |  | Service       |  |              |  | Sender  |  |  |
-|  |  +---------------+  +--------------+  +---------+  |  |
-|  +----------------------------------------------------+  |
-|  +----------------------------------------------------+  |
-|  |           Phone UI (Compose)                        |  |
-|  |  +---------------+  +--------------+  +---------+  |  |
-|  |  | Settings      |  |  Status      |  | Debug   |  |  |
-|  |  | Screen        |  |  Screen      |  | Panel   |  |  |
-|  |  +---------------+  +--------------+  +---------+  |  |
-|  +----------------------------------------------------+  |
-+-----------------------------|------------------------------+
-                              | Wearable Data Layer Message API
-                              +------------------------------+
-+----------------------------------------------------------+
-|                    WEAR OS APP                            |
-|  +----------------------------------------------------+  |
-|  |           Wear UI (Compose for Wear OS)             |  |
-|  |  +---------------+  +--------------+  +---------+  |  |
-|  |  | Navigation    |  | Alert        |  | Idle    |  |  |
-|  |  | Screen        |  | Manager      |  | Screen  |  |  |
-|  |  +---------------+  +--------------+  +---------+  |  |
-|  +----------------------------------------------------+  |
-|  +----------------------------------------------------+  |
-|  |           Data Layer Listener                       |  |
-|  |  +---------------+  +--------------+                |  |
-|  |  | Message       |  | State Update |                |  |
-|  |  | Listener      |--| Flow         |                |  |
-|  |  +---------------+  +--------------+                |  |
-|  +----------------------------------------------------+  |
-+----------------------------------------------------------+
+┌─────────────────────────────────────────────────────────────────┐
+│                        PHONE APP                                 │
+│  ┌──────────────────┐  ┌──────────────────┐  ┌──────────────┐  │
+│  │ Notification     │  │ TransitData      │  │ Phone        │  │
+│  │ Listener Service │─▶│ Parser           │─▶│ Settings     │  │
+│  │ (NLSS)           │  │ (Regex/Token)    │  │ UI (Compose) │  │
+│  └──────────────────┘  └──────────────────┘  └──────────────┘  │
+│         │                      │                    │           │
+│         ▼                      ▼                    ▼           │
+│  ┌──────────────────────────────────────────────────────────┐  │
+│  │              Wearable Data Layer Client                   │  │
+│  │         (Sends TransitData to Wear OS)                    │  │
+│  └──────────────────────────────────────────────────────────┘  │
+│                              │                                  │
+└──────────────────────────────┼──────────────────────────────────┘
+                               │  Wearable Data Layer API
+                               │  (Data Item + Message API)
+                               ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                       WEAR OS APP                                │
+│  ┌──────────────────┐  ┌──────────────────┐  ┌──────────────┐  │
+│  │ Wearable Data    │  │ TransitData      │  │ Watch        │  │
+│  │ Layer Client     │─▶│ Repository         │─▶│ UI (Compose  │  │
+│  │ (Receives data)  │  │ (Singleton)        │  │ for Wear OS) │  │
+│  └──────────────────┘  └──────────────────┘  └──────────────┘  │
+│                              │                                  │
+│                              ▼                                  │
+│  ┌──────────────────────────────────────────────────────────┐  │
+│  │              Vibration Alert Manager                      │  │
+│  │         (Triggers on threshold)                           │  │
+│  └──────────────────────────────────────────────────────────┘  │
+└─────────────────────────────────────────────────────────────────┘
 ```
 
 ### Phone App Components
 
 | Component | Responsibility |
 |-----------|---------------|
-| `TransitNotificationListenerService` | Extends `NotificationListenerService`. Receives `onNotificationPosted` and `onNotificationRemoved` callbacks. Filters for Google Maps notifications. |
-| `MapsNotificationParser` | Parses notification `CharSequence` text and `Bundle` extras to extract structured transit data. Stateless utility class. |
-| `TransitDataRepository` | Holds the current transit state as a `StateFlow<TransitData>`. Updated by the parser. Exposed to UI via ViewModel. |
-| `TransitForegroundService` | Runs as a foreground service. Binds to the NLSS. Sends transit data to the watch via the Wearable Data Layer Message API. |
-| `SettingsViewModel` / `SettingsScreen` | Displays service status, alert threshold, and configuration options. Uses DataStore for persistent settings. |
-| `StatusViewModel` / `StatusScreen` | Displays current navigation state and last received data. |
+| `TransitNotificationListenerService` | Extends `NotificationListenerService`. Overrides `onListenerConnected()`, `onListenerDisconnected()`, `onNotificationPosted()`, and `onNotificationRemoved()`. Filters Google Maps notifications, extracts raw text. |
+| `TransitDataParser` | Parses raw notification text into structured `TransitData` using regex patterns. Handles Android version differences. |
+| `TransitDataRepository` | Holds the current `TransitData` state as a `StateFlow`. Emits updates to downstream consumers. |
+| `WearDataSender` | Uses the Wearable Data Layer to send `TransitData` to the watch app via Data Items and Message API. |
+| `ForegroundService` | Keeps the NLSS alive. Posts a persistent notification. Handles boot completion restart. |
+| `SettingsViewModel` | Manages phone UI state: service status, alert threshold, debug info. |
+| `SettingsScreen` | Jetpack Compose UI for settings and status display. |
 
 ### Wear OS App Components
 
 | Component | Responsibility |
 |-----------|---------------|
-| `WearableMessageListener` | Extends `WearableListenerService`. Receives messages from the phone app via the Data Layer Message API. |
-| `TransitDataFlow` | Exposes incoming transit data as a `StateFlow<TransitData?>` for the UI. |
-| `AlertManager` | Monitors remaining stops count. Triggers vibration when the threshold is reached. Uses `VibrationEffect` API. |
-| `NavigationScreen` | Main watch screen. Displays current stop, next stop, remaining stops, and ETA. Uses Compose for Wear OS lazy lists and cards. |
-| `IdleScreen` | Default screen when no navigation is active. Shows a simple "No active navigation" message. |
+| `WearDataListenerService` | Extends `WearableDataListenerService`. Receives Data Items and Messages from the phone. |
+| `TransitDataRepository` | Singleton repository that holds current `TransitData` as a `StateFlow`. Receives updates from the Data Layer listener. |
+| `VibrationAlertManager` | Monitors `TransitData` from the repository. Triggers vibration when remaining stops reach the configured threshold. |
+| `NavigationViewModel` | Exposes `TransitData` and UI state to the watch Compose UI. |
+| `NavigationScreen` | Compose for Wear OS UI showing current stop, next stop, remaining stops, ETA, and status indicator. |
 
-### Communication Choice
+### Communication Architecture
 
-**Decision:** Use the Wearable Data Layer Message API for phone-to-watch communication.
+The phone and watch communicate via the **Wearable Data Layer API** using a hybrid approach:
 
-**Rationale:**
-- The Message API is designed for low-latency, small-payload communication between phone and watch.
-- It works reliably even when the watch screen is off (message is queued and delivered when the watch is reachable).
-- The Data Layer API is the standard approach for Wear OS communication and is well-documented.
-- The Data Item API could complement the Message API for settings synchronization (persistent state sync).
+- **Data Items** (`DataItem`) carry the full `TransitData` payload on a path like `/transit/data`. The watch subscribes to data updates and receives the latest state.
+- **Message API** (`MessageClient`) sends lightweight commands like `ALERT_THRESHOLD_REACHED` or `NAVIGATION_ENDED` from the phone to the watch for immediate haptic response.
+
+This hybrid approach ensures both reliable state sync (Data Items) and low-latency alerts (Message API).
 
 ## 10. Data Flow and Sequence
 
-### Sequence: Navigation Starts
+### Sequence: Notification Received to Watch Display Updated
 
 ```
-1. User starts public transport navigation in Google Maps
-2. Google Maps posts a notification (e.g., "Head north on Road A for 300 m")
-3. TransitNotificationListenerService.onNotificationPosted() is called
-4. Service checks: notification.packageName == "com.google.android.apps.maps"
-5. Service checks: notification text contains transit indicators (stop names, "Alight at", etc.)
-6. MapsNotificationParser.parse(notification) extracts TransitData
-7. TransitDataRepository.update(transitData) emits new value
-8. TransitForegroundService sends TransitData to watch via Wearable Data Layer Message API
-9. WearableMessageListener.onMessageReceived() receives the message
-10. TransitDataFlow.update() emits new value to watch UI
-11. NavigationScreen recomposes with updated data
-12. AlertManager checks remainingStops against threshold
-13. If threshold reached, AlertManager triggers watch vibration
+Google Maps -> NLSS -> Parser -> Repository -> Wearable Data Layer -> Watch UI
+
+  1. Google Maps posts a navigation notification.
+  2. TransitNotificationListenerService.onNotificationPosted() receives it.
+  3. Service checks: is it from com.google.android.apps.maps?
+     Is it a public transport navigation notification?
+  4. TransitDataParser.parse(rawText) extracts structured data.
+  5. TransitDataRepository.update(transitData) emits new state.
+  6. WearDataSender.sendToWear(transitData) writes a Data Item.
+  7. Wear OS WearableDataListenerService.onDataItemReceived() receives it.
+  8. Wear TransitDataRepository.update(transitData) emits new state.
+  9. NavigationViewModel observes the flow and recomposes the UI.
 ```
 
-### Sequence: Navigation Ends
+### Sequence: Vibration Alert Triggered
 
 ```
-1. User arrives at destination or cancels navigation in Google Maps
-2. Google Maps dismisses or replaces the navigation notification
-3. TransitNotificationListenerService.onNotificationRemoved() is called
-4. Service identifies the notification as a Google Maps transit notification
-5. TransitDataRepository.update(null) emits null (navigation ended)
-6. TransitForegroundService sends a "navigation ended" message to the watch
-7. WearableMessageListener receives the message
-8. TransitDataFlow.update(null) emits null
-9. NavigationScreen transitions to IdleScreen
-```
+Repository -> Alert Manager -> Message API -> Watch Haptics
 
-### Data Model
-
-```kotlin
-data class TransitData(
-    val routeLine: String?,           // e.g., "Line 42", "Bus 123", "Metrò L3"
-    val currentStop: String?,         // e.g., "Plaça de Catalunya"
-    val nextStop: String?,            // e.g., "Urquinaona"
-    val destinationStop: String?,     // e.g., "Sagrada Família"
-    val remainingStops: Int,          // e.g., 3
-    val etaMinutes: Int?,             // e.g., 12 (null if unavailable)
-    val isAlightWarning: Boolean,     // true if Google Maps is showing "Alight at X"
-    val timestamp: Long               // System.currentTimeMillis() when parsed
-)
-
-data class AppSettings(
-    val alertThreshold: Int = 2,      // Vibrate when remainingStops <= this
-    val alertEnabled: Boolean = true,
-    val lastTransitData: TransitData? = null
-)
-```
-
-### Wearable Data Layer Constants
-
-```kotlin
-object WearableKeys {
-    const val PATH_TRANSIT_DATA = "/transit_data"
-    const val PATH_SETTINGS = "/settings"
-    const val MESSAGE_TYPE_NAVIGATION_START = "NAV_START"
-    const val MESSAGE_TYPE_NAVIGATION_UPDATE = "NAV_UPDATE"
-    const val MESSAGE_TYPE_NAVIGATION_END = "NAV_END"
-    const val EXTRA_TRANSIT_DATA = "transit_data"
-}
+  1. TransitDataRepository emits new state with remainingStops = 2.
+  2. VibrationAlertManager checks: remainingStops <= threshold (default 2)?
+  3. If yes and not already alerted at this threshold:
+     a. Send Message API message to watch: { type: "ALERT", stops: 2 }
+     b. Watch receives message, triggers vibration pattern.
+  4. When remainingStops drops below threshold again, repeat.
 ```
 
 ## 11. Notification Parsing Details
 
 ### Google Maps Notification Structure
 
-Google Maps navigation notifications follow a general pattern. During public transport navigation, the notification text includes:
+Google Maps navigation notifications contain text in a predictable format. The app must parse the following fields:
 
-1. **Turn-by-turn instruction** — e.g., "Head north on Carrer de Provença for 300 m"
-2. **Transit line info** — e.g., "Take Line 4 towards Sagrada Família"
-3. **Stop information** — e.g., "Next stop: Urquinaona", "3 stops remaining"
-4. **ETA** — e.g., "Arrive at 14:30"
-5. **Alight warning** — e.g., "Alight at Sagrada Família"
+| Field | Example | Extraction Method |
+|-------|---------|-------------------|
+| Current stop | "María Zambrano" | Regex: last named entity before "Next:" or "->" |
+| Next stop | "Plaza de la Amistad" | Regex: text after "Next:" or "->" |
+| Remaining stops | "3 stops" or "3 paradas" | Regex: `\d+\s*(stop|stops|parada|paradas)` |
+| ETA | "12 min" | Regex: `\d+\s*min` |
+| Route line | "C-1" or "Line 1" | Regex: `([A-Z]\d+|Line\s*\d+)` |
+| Status | "Navigating" / "Arrived" | Keyword check |
 
-### Parsing Strategy
-
-```kotlin
-fun parseMapsNotification(notification: Notification): TransitData? {
-    val text = notification.extras.getCharSequence(Notification.EXTRA_TITLE)
-        ?: notification.extras.getCharSequence(Notification.EXTRA_TEXT)
-        ?: notification.extras.getCharSequence(Notification.EXTRA_SUBTEXT)
-        ?: return null
-
-    val textString = text.toString()
-
-    // Check if this is a public transport notification
-    if (!isPublicTransportNotification(textString)) return null
-
-    val routeLine = extractRouteLine(textString)
-    val currentStop = extractCurrentStop(textString)
-    val nextStop = extractNextStop(textString)
-    val destinationStop = extractDestinationStop(textString)
-    val remainingStops = extractRemainingStops(textString)
-    val etaMinutes = extractETA(textString)
-    val isAlightWarning = textString.containsRegex("(?i)(alight|bajar|descender)")
-
-    return TransitData(
-        routeLine = routeLine,
-        currentStop = currentStop,
-        nextStop = nextStop,
-        destinationStop = destinationStop,
-        remainingStops = remainingStops,
-        etaMinutes = etaMinutes,
-        isAlightWarning = isAlightWarning,
-        timestamp = System.currentTimeMillis()
-    )
-}
-```
-
-### Extraction Helpers (Pseudo-code)
+### Regex Patterns (Kotlin)
 
 ```kotlin
-fun extractRouteLine(text: String): String? {
-    // Match patterns like "Line 42", "Bus 123", "Metrò L3", "T4"
-    val pattern = Regex("(?:Line|Bus|Metrò|Metro|Tram|T)\\s*\\d+[A-Z]?")
-    return pattern.find(text)?.value
-}
+// Extract remaining stops count
+val REMAINING_STOPS_PATTERN = Regex("\b(\d+)\s*(?:stop|stops|parada|paradas)\b")
 
-fun extractNextStop(text: String): String? {
-    // Match patterns like "Next stop: X", "Próxima parada: X"
-    val pattern = Regex("(?i)(?:next\\s+stop|próxima\\s+parada|próxima parada|next station):\\s*(.+?)(?:,|\\.|$)")
-    return pattern.find(text)?.groupValues?.get(1)?.trim()
-}
+// Extract ETA in minutes
+val ETA_PATTERN = Regex("\b(\d+)\s*min(?:ute)?s?\b")
 
-fun extractRemainingStops(text: String): Int {
-    // Match patterns like "3 stops remaining", "2 paradas más"
-    val pattern = Regex("(\\d+)\\s+(?:stops?|paradas?|stations?|estaciones?)")
-    val match = pattern.find(text)
-    return match?.groupValues?.get(1)?.toIntOrNull() ?: -1
-}
+// Extract route identifier
+val ROUTE_PATTERN = Regex("(?:route|línea|line)\s*([A-Z0-9]+)", RegexOption.IGNORE_CASE)
 
-fun extractETA(text: String): Int? {
-    // Match patterns like "Arrive at 14:30", "12 min"
-    val pattern = Regex("(\\d+)\\s+min")
-    val match = pattern.find(text)
-    return match?.groupValues?.get(1)?.toIntOrNull()
-}
+// Extract stop names (between common delimiters)
+val STOP_PATTERN = Regex("(?:next|siguiente|->|\u2192)\s*([\p{L}\s]+?)(?:\s*(?:stops|paradas|min|\d))")
 ```
 
 ### Android Version Differences
 
-| Android Version | Notification Access Behavior | Impact |
-|----------------|-----------------------------|--------|
-| Android 8 (API 26) | Notifications are grouped. NLSS receives grouped notification updates. | Must handle `Notification.Group` and extract individual notification content. |
-| Android 10 (API 29) | `Notification.EXTRA_TITLE` and `EXTRA_TEXT` may be null for privacy. Content is in `bigText` or `style`. | Use `notification.style` to extract expanded text. Check `BigTextStyle` and `InboxStyle`. |
-| Android 13 (API 33) | NLSS requires `BIND_NOTIFICATION_LISTENER_SERVICE` permission. Foreground service requires `FOREGROUND_SERVICE_TYPE_SPECIAL_USE` or `FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE`. | Declare correct `foregroundServiceType` in manifest. |
-| Android 14 (API 34) | Foreground service notification requirements are stricter. Service must start within 5 seconds of being started. | Ensure NLSS binds quickly. Use `startForegroundService()` followed by `startForeground()` promptly. |
+| Android Version | Notification Behavior | Parsing Impact |
+|-----------------|----------------------|----------------|
+| Android 8 (API 26) | Notifications require channels. Google Maps uses a dedicated navigation channel. | Must check `notification.channelId` to filter navigation notifications. |
+| Android 10 (API 29) | Foreground service notification requirements tightened. | NLSS must run in a foreground service with proper notification. |
+| Android 12 (API 31) | Notification history API available. | Can use `NotificationHistory` as a fallback if real-time listening misses a notification. |
+| Android 13 (API 33) | Post notifications permission required. | App must request `POST_NOTIFICATIONS` permission at runtime. |
+| Android 14 (API 34) | Foreground service type must be specified. | Must declare `FOREGROUND_SERVICE_CONNECTED_DEVICE` for NLSS. |
+| Android 16 (API 36) | Notification content visibility restrictions may apply. | Test that NLSS can still read notification text on One UI 8. |
 
-### Resilience Strategy
+### Step 0: Real-Data Capture (Recommended Before Implementation)
 
-1. **Multiple text sources** — Check `EXTRA_TITLE`, `EXTRA_TEXT`, `EXTRA_SUBTEXT`, `style.bigText`, and `style.text` in order.
-2. **Fallback parsing** — If structured extraction fails, fall back to keyword matching for key terms (stop names, numbers).
-3. **Stale data detection** — Include a timestamp in parsed data. If data is older than 60 seconds, treat it as stale and request a refresh.
-4. **Format versioning** — Store the last known notification format. If parsing consistently fails, log the raw notification text for debugging and notify the user.
+Before writing the parser, capture actual Google Maps notification text on the target device:
+
+1. Install the app on the Galaxy S22+ with API 36.
+2. Start a public transport navigation in Google Maps.
+3. Log the full `notification.text.toString()` and `notification.bigText?.toString()` for each notification received.
+4. Save the captured text to a file or log for regex development.
+5. Repeat for multiple routes and languages to build a robust regex set.
+
+This step is critical because Google Maps notification text varies by region, language, and app version.
 
 ## 12. Wear OS UI/UX Design
 
 ### Screens and States
 
-The watch app has two primary screens managed by Compose Navigation:
+The watch app has a single screen with multiple states:
 
-#### Screen 1: IdleScreen (Default)
-
-```
-+--------------------------+
-|  [Transit Icon]          |
-|                          |
-|    No active navigation  |
-|                          |
-|  Start navigation in     |
-|  Google Maps to begin    |
-|                          |
-+--------------------------+
-```
-
-- Shown when no transit data is received or navigation has ended.
-- Simple centered text with a transit icon.
-- Auto-transitions to NavigationScreen when data arrives.
-
-#### Screen 2: NavigationScreen (Active)
+#### State 1: Idle (No Active Navigation)
 
 ```
-+--------------------------+
-|  Line 42  🚇             |  <- Route line header
-|                          |
-|  Current:                |
-|  Plaça Catalunya         |
-|                          |
-|  Next:                   |
-|  Urquinaona              |
-|                          |
-|  3 stops remaining       |  <- Highlighted if <= threshold
-|  ETA: 12 min             |
-|                          |
-|  [Progress Bar] ===--    |  <- Visual progress indicator
-+--------------------------+
++---------------------+
+|                     |
+|    Bus icon         |
+|                     |
+|   No Navigation     |
+|                     |
+|   Start navigation  |
+|   in Google Maps    |
+|                     |
++---------------------+
 ```
 
-**Layout details:**
-- Use `WatchScaffold` with a `WatchBoxWithState` for scrollable content.
-- Route line at the top in a larger font (24sp).
-- Current stop and next stop in medium font (18sp).
-- Remaining stops and ETA in smaller font (14sp).
-- Progress bar shows visual progress through the route (filled portion = stops passed).
-- When `isAlightWarning` is true, the next stop text pulses or changes color.
+- Shows a transit icon and instructional text.
+- No data displayed.
 
-### Compose for Wear OS Screen Implementation (Pseudo-code)
+#### State 2: Active Navigation
 
-```kotlin
-@Composable
-fun NavigationScreen(
-    transitData: TransitData?,
-    modifier: Modifier = Modifier
-) {
-    WatchScaffold(
-        modifier = modifier
-    ) { padding ->
-        if (transitData == null) {
-            IdleScreen(modifier = Modifier.padding(padding))
-        } else {
-            Column(
-                modifier = Modifier
-                    .padding(padding)
-                    .fillMaxSize()
-                    .verticalScroll(WearLocalScrollbarState()),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                // Route line
-                Text(
-                    text = transitData.routeLine ?: "Transit",
-                    style = MaterialTheme.typography.displaySmall,
-                    modifier = Modifier.padding(bottom = 16.dp)
-                )
-
-                // Current stop
-                Text(
-                    text = "Current:",
-                    style = MaterialTheme.typography.labelMedium
-                )
-                Text(
-                    text = transitData.currentStop ?: "—",
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
-
-                // Next stop
-                Text(
-                    text = "Next:",
-                    style = MaterialTheme.typography.labelMedium
-                )
-                Text(
-                    text = transitData.nextStop ?: "—",
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
-
-                // Remaining stops + ETA
-                Row {
-                    Text(
-                        text = "${transitData.remainingStops} stops remaining",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (transitData.remainingStops <= 2) {
-                            MaterialTheme.colorScheme.error
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        }
-                    )
-                    Text(
-                        text = "  •  ETA: ${transitData.etaMinutes} min",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-
-                // Progress bar
-                LinearProgressIndicator(
-                    progress = calculateProgress(transitData),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 16.dp)
-                )
-            }
-        }
-    }
-}
 ```
++---------------------+
+|  Bus icon Navigating|
+|                     |
+|  Current:           |
+|  Maria Zambrano     |
+|                     |
+|  Next:              |
+|  Plaza de la        |
+|  Amistad            |
+|                     |
+|  >>> 3 stops - 12m  |
+|                     |
++---------------------+
+```
+
+- Status header with icon and "Navigating" label.
+- Current stop name (larger text).
+- Next stop name (smaller text).
+- Remaining stops count and ETA on a single line.
+- Visual progress indicator (dots or bar).
+
+#### State 3: Alert (Threshold Reached)
+
+```
++---------------------+
+|  ! 2 stops left!    |
+|                     |
+|  Current:           |
+|  Maria Zambrano     |
+|                     |
+|  Next:              |
+|  Plaza de la        |
+|  Amistad            |
+|                     |
+|  >> 2 stops - 8m    |
+|                     |
++---------------------+
+```
+
+- Warning icon and alert text in header.
+- Watch vibrates with distinct pattern.
+- Same layout as State 2 but with alert emphasis.
+
+#### State 4: Destination Reached
+
+```
++---------------------+
+|  OK Arrived!        |
+|                     |
+|  Destination:       |
+|  Plaza de la        |
+|  Amistad            |
+|                     |
+|  Trip complete      |
+|                     |
++---------------------+
+```
+
+- Confirmation icon and "Arrived" label.
+- Shows destination stop name.
+- Auto-clears after 5 seconds or on swipe.
 
 ### Interactions
 
-- **Scroll** — If content exceeds screen height, the user can rotate the crown or swipe to scroll.
-- **Tap** — No tap actions in MVP. Future: tap to dismiss alerts or mark "I'm off."
-- **Watch face** — The app does not integrate with the watch face. It uses its own full-screen UI during navigation.
+- **Scroll**: Vertical scroll for long stop names (truncation with ellipsis).
+- **Swipe down**: Dismiss the navigation display early (if "I'm off" feature is implemented).
+- **Wear OS crown/button**: Not used for core navigation display (minimal interaction design).
 
-### Alert Visual Feedback
+### Design Principles
 
-When the vibration alert triggers, the watch screen briefly highlights the remaining stops text (e.g., flashes red) in addition to the haptic feedback. This provides dual sensory confirmation.
+- Always-on display friendly: use dark background, minimal bright elements.
+- Large, readable text: minimum 14sp for body, 18sp for stop names.
+- High contrast: white text on dark background.
+- Minimal animations: only for state transitions, not continuous motion.
 
 ## 13. Phone UI/UX Design
 
-### Screens
-
-#### Screen 1: Status Screen (Default)
-
-Displays the current state of the monitoring service:
+### Settings Screen
 
 ```
-+----------------------------------+
-|  MapsCOMS                        |
-|                                  |
-|  [●] Service Running             |  <- Green dot = running
-|  [✓] Permission Granted          |  <- Checkmark = granted
-|                                  |
-|  Last Received:                  |
-|  Line 42 — 3 stops remaining     |
-|  Plaça Catalunya → Urquinaona    |
-|                                  |
-|  [Settings Button]               |
-+----------------------------------+
++---------------------------------+
+|  MapsCOMS                       |
+|                                 |
+|  +---------------------------+  |
+|  | Service Status            |  |
+|  | * Running                 |  |
+|  | Permission: Granted       |  |
+|  +---------------------------+  |
+|                                 |
+|  +---------------------------+  |
+|  | Alert Settings            |  |
+|  | Vibration threshold: [2]  |  |
+|  |   v                       |  |
+|  +---------------------------+  |
+|                                 |
+|  +---------------------------+  |
+|  | Debug Info                |  |
+|  | Last data: 3 stops, 12m   |  |
+|  +---------------------------+  |
+|                                 |
+|  [Open Notification Settings]   |
++---------------------------------+
 ```
 
-#### Screen 2: Settings Screen
+### Phone UI Components
 
-```
-+----------------------------------+
-|  Settings               [←]      |
-|                                  |
-|  Alert Threshold                 |
-|  [1 stop] [2 stops] [3 stops]    |
-|              [Disabled]          |
-|                                  |
-|  Vibration Alerts                |
-|  [Toggle: ON]                    |
-|                                  |
-|  Service                         |
-|  [Toggle: Running]               |
-|                                  |
-|  Notification Listener           |
-|  [Open System Settings →]        |
-|                                  |
-|  Debug Info                      |
-|  [Show Last Notification]        |
-+----------------------------------+
-```
+1. **Status Card**: Shows whether the service is running, notification permission status, and whether the watch is connected.
+2. **Alert Settings Card**: Dropdown or segmented control for vibration threshold (1, 2, 3, Disabled).
+3. **Debug Card** (optional, hidden in production): Shows the last parsed `TransitData` for troubleshooting.
+4. **Permission Button**: Deep link to `ACTION_NOTIFICATION_LISTENER_SETTINGS` system settings.
 
 ### Permission Flow
 
-1. **First launch** — The app checks if `android.permission.BIND_NOTIFICATION_LISTENER_SERVICE` is granted.
-2. **If not granted** — The Status Screen shows a prominent "Enable Notification Access" button.
-3. **Button action** — Opens the system settings page at `Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS`.
-4. **User enables** — The user manually enables MapsCOMS in the system settings. The app detects the change via `NotificationListenerService` registration callback.
-5. **If still not granted** — Show an explanatory dialog about why the permission is needed (reads only Google Maps notifications during transit navigation).
-
-### Service Status States
-
-| State | Indicator | Meaning |
-|-------|-----------|---------|
-| `IDLE` | Gray dot | Service is not running. User can start it. |
-| `RUNNING` | Green dot | Service is running and monitoring notifications. |
-| `PERMISSION_DENIED` | Red dot | Notification listener permission is not granted. |
-| `NAVIGATING` | Blue dot + transit icon | Currently receiving transit data from Google Maps. |
+1. On first launch, check if notification listener permission is granted.
+2. If not granted, show a prominent screen explaining why the permission is needed.
+3. Provide a button that opens the system settings page for the user to enable MapsCOMS.
+4. After the user enables it, return to the app and verify the permission is now granted.
+5. If the user denies or does not enable the permission, show a persistent banner blocking core features.
 
 ## 14. Communication Protocol
 
-### Wearable Data Layer — Message API
+### Wearable Data Layer - Hybrid Design
 
-#### Message Path and Payload
+The phone and watch communicate using both **Data Items** and the **Message API** from the Wearable Data Layer.
+
+#### Data Item: Full Transit Data Sync
+
+- **Path**: `/transit/data`
+- **Type**: `DataItem` with binary payload
+- **Payload**: JSON-serialized `TransitData` object
+- **Direction**: Phone to Watch (one-way)
+- **Trigger**: Every time `TransitData` changes on the phone
+- **Purpose**: Reliable state synchronization. The watch always has the latest transit data.
 
 ```kotlin
-// Phone sends to watch
-val dataItem = DataItemBuilder()
-    .setPath(WearableKeys.PATH_TRANSIT_DATA)
-    .putMessage(
-        type = WearableKeys.MESSAGE_TYPE_NAVIGATION_UPDATE,
-        payload = TransitData.toJson()  // JSON string serialization
-    )
-    .build()
-
-Wearable.getDataClient(context).putDataItem(dataItem)
+// Phone side - send data item
+val data = TransitData(
+    currentStop = "Maria Zambrano",
+    nextStop = "Plaza de la Amistad",
+    remainingStops = 3,
+    etaMinutes = 12,
+    routeLine = "C-1",
+    status = NavigationStatus.NAVIGATING
+)
+val json = Json.encodeToString(TransitData.serializer(), data)
+val uri = Uri.parse("wear:///transit/data")
+PutDataRequest(uri).apply {
+    putPayload(json.toByteArray(Charsets.UTF_8))
+}
+dataClient.putDataItem(request)
 ```
 
-#### Message Types
+```kotlin
+// Watch side - receive data item
+override fun onDataItem(dataItem: DataItem) {
+    if (dataItem.uri.path == "/transit/data") {
+        val json = String(dataItem.payload, Charsets.UTF_8)
+        val transitData = Json.decodeFromString(TransitData.serializer(), json)
+        transitDataRepository.update(transitData)
+    }
+}
+```
 
-| Type | Direction | Payload | Trigger |
-|------|-----------|---------|---------|
-| `NAV_START` | Phone → Watch | Full `TransitData` | First notification received after idle |
-| `NAV_UPDATE` | Phone → Watch | Full `TransitData` | Every notification update |
-| `NAV_END` | Phone → Watch | Empty | Notification removed or navigation cancelled |
-| `SETTINGS_SYNC` | Phone → Watch | `AppSettings` JSON | Settings changed or watch reconnects |
+#### Message API: Immediate Alerts
 
-#### Watch-Side Listener
+- **Path**: `/transit/alert`
+- **Type**: `MessageClient` message
+- **Payload**: `{"type": "ALERT", "stops": 2}` or `{"type": "NAVIGATION_ENDED"}`
+- **Direction**: Phone to Watch (one-way)
+- **Trigger**: When remaining stops reach the alert threshold, or when navigation ends
+- **Purpose**: Low-latency delivery of time-sensitive commands for immediate haptic response
 
 ```kotlin
-class WearableMessageListener : WearableListenerService() {
+// Phone side - send alert message
+val message = WearableMessage(
+    path = "/transit/alert",
+    payload = byteArrayOf(1, 2) // type=ALERT, stops=2
+)
+MessageClient.sendMessage(wearNode, message)
+```
 
-    private val _transitData = MutableStateFlow<TransitData?>(null)
-    val transitData: StateFlow<TransitData?> = _transitData.asStateFlow()
-
-    override fun onDataItemChanged(dataItem: DataItem) {
-        if (dataItem.uri.path != WearableKeys.PATH_TRANSIT_DATA) return
-
-        val payload = dataItem.metaData.getString("payload")
-            ?: return
-
-        when (val type = dataItem.metaData.getString("type")) {
-            WearableKeys.MESSAGE_TYPE_NAVIGATION_UPDATE -> {
-                val transitData = TransitData.fromJson(payload)
-                _transitData.value = transitData
-            }
-            WearableKeys.MESSAGE_TYPE_NAVIGATION_END -> {
-                _transitData.value = null
+```kotlin
+// Watch side - receive message
+override fun onMessageReceived(messageEvent: MessageEvent) {
+    when (messageEvent.path) {
+        "/transit/alert" -> {
+            val (type, stops) = parseMessage(messageEvent.payload)
+            if (type == "ALERT") {
+                vibrationAlertManager.triggerAlert(stops)
             }
         }
-    }
-
-    override fun onMessageReceived(messageReq: MessageRequest) {
-        // Alternative: handle Message API (lower latency for small payloads)
-        if (messageReq.data.isNotEmpty()) {
-            val message = MessageRequest.deserialize(messageReq.data)
-            // Process message similarly to onDataItemChanged
+        "/transit/navigation_ended" -> {
+            transitDataRepository.clear()
         }
     }
 }
 ```
 
-### Connection Management
+### Node Discovery
 
-- The Wearable Data Layer automatically manages the phone-watch connection.
-- Messages are queued if the watch is unreachable and delivered when reconnected.
-- The watch app should handle stale data by checking the `timestamp` field in `TransitData`.
-- If no data is received for 120 seconds, the watch app should assume navigation has ended and transition to IdleScreen.
+```kotlin
+// Both phone and watch discover paired nodes
+Wearable.getNodeClient(context).apply {
+    getConnectedNodes().addOnSuccessListener { nodes ->
+        nodes.forEach { node ->
+            // Send data to each connected node
+        }
+    }
+}
+```
 
-### Alternative: Local Broadcast (Phone-Only)
+### Debouncing
 
-If the app later adds phone-only features (e.g., a lock-screen overlay), a local `BroadcastReceiver` with `EXPORTED=false` can share data between the foreground service and the UI activity without involving the Data Layer.
+To prevent excessive data transmission when notifications update rapidly, the phone app must debounce data sends:
+
+```kotlin
+private val debounceDelay = 2000L // 2 seconds
+
+fun sendToWear(transitData: TransitData) {
+    lastSendTime?.let { lastSend ->
+        if (System.currentTimeMillis() - lastSend < debounceDelay) {
+            return // Skip send, too soon
+        }
+    }
+    lastSendTime = System.currentTimeMillis()
+    // Proceed with Data Item send
+}
+```
 
 ## 15. Permissions and Privacy Considerations
 
-### Required Permissions
+### Required Permissions (AndroidManifest.xml)
 
 ```xml
-<!-- Phone App Manifest -->
-<manifest>
-    <!-- Notification Listener Service -->
-    <uses-permission android:name="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" />
+<!-- Notification Listener Service -->
+<!-- No uses-permission needed: NLSS is enabled via system settings by the user -->
 
-    <!-- Foreground Service -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+<!-- Foreground Service -->
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
 
-    <!-- Boot completion to restart service -->
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+<!-- Boot completion for service restart -->
+<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
-    <!-- Wearable Data Layer -->
-    <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+<!-- Post notifications (Android 13+) -->
+<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- Vibration (for future phone alerts) -->
-    <uses-permission android:name="android.permission.VIBRATE" />
+<!-- Wearable Data Layer -->
+<!-- No special permissions required for Data Layer communication -->
 
-    <application>
-        <service
-            android:name=".service.TransitNotificationListenerService"
-            android:exported="true"
-            android:label="MapsCOMS Transit Monitor"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
-            <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService" />
-            </intent-filter>
-        </service>
-
-        <service
-            android:name=".service.TransitForegroundService"
-            android:foregroundServiceType="specialUse"
-            android:exported="false">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Transit navigation monitoring" />
-        </service>
-    </application>
-</manifest>
+<!-- Vibration -->
+<uses-permission android:name="android.permission.VIBRATE" />
 ```
+
+### Notification Listener Permission
+
+The `BIND_NOTIFICATION_LISTENER_SERVICE` permission is **not** declared in the manifest. Instead, the user must manually enable MapsCOMS in the system settings:
+
+```
+Settings -> Security & Privacy -> Notification Access -> MapsCOMS -> Enable
+```
+
+The app should guide the user through this flow with an in-app permission request screen.
 
 ### Privacy Considerations
 
-1. **Minimal data collection** — The app reads only Google Maps navigation notifications. It does not read other notifications, messages, or app data.
-2. **No data storage** — Transit data is not stored on the phone or watch beyond what is necessary for real-time display. No trip history is saved.
-3. **No data transmission** — Transit data is sent only to the paired watch via the local Wearable Data Layer. It is not uploaded to any server.
-4. **No internet required** — The app does not require internet access. All data comes from Google Maps notifications and is sent locally to the watch.
-5. **Transparency** — The foreground service notification clearly states that the app monitors Google Maps notifications for transit navigation. The settings screen explains what data is read and why.
-6. **User control** — The user can disable the service at any time from the phone settings. The user can also revoke Notification Listener permission in system settings.
-
-### Google Play Policy Compliance
-
-- The app must declare the Notification Listener permission in the Google Play declaration form.
-- The app must have a clear privacy policy stating that no personal data is collected or transmitted.
-- The foreground service notification must accurately describe the service purpose.
+1. **Data minimization**: The app only reads notification text from Google Maps. It does not read notifications from other apps.
+2. **No data storage**: Transit data is not stored on the phone or watch beyond the current session. It is not uploaded to any server.
+3. **No network access**: The app does not require internet access. All data flows locally between phone and watch.
+4. **Transparency**: The foreground service notification clearly states what the app is doing.
+5. **User control**: The user can disable the service at any time from the phone settings or system notification shade.
 
 ## 16. Battery and Performance Considerations
 
 ### Foreground Service Battery Impact
 
-A foreground service with a notification is exempt from most background execution limits. However, the service should minimize CPU wake time:
+Running a foreground service has a measurable battery cost. Mitigation strategies:
 
-1. **Event-driven processing** — The NLSS callback is triggered only when a new notification is posted or removed. The parser runs synchronously in the callback thread and should complete in under 10 ms.
-2. **Debounced watch updates** — If multiple notifications arrive in quick succession (e.g., Google Maps posts both a turn instruction and a stop update), batch them into a single watch update. Use a 500 ms debounce window.
-3. **No polling** — The app does not poll for notifications or data. It reacts only to NLSS callbacks and Data Layer events.
+1. **Service lifecycle awareness**: Stop the NLSS and foreground service when no Google Maps navigation notification is detected for a configurable period (e.g., 30 minutes). Restart when a new navigation notification appears.
+2. **Debounced data sending**: As described in Section 14, debounce Wearable Data Layer sends to avoid excessive Bluetooth traffic.
+3. **Efficient parsing**: Cache compiled regex patterns. Avoid creating new regex objects on every notification.
+4. **Flow collection management**: Collect `StateFlow` subscriptions only when the UI is visible. Use `lifecycleScope` and `repeatOnLifecycle` to avoid collecting when the screen is off.
 
-### Battery Optimization Exceptions
+### Samsung-Specific Battery Optimization
 
-On Android 12+ (API 31+), Doze mode and App Standby buckets restrict background work. The foreground service mitigates this, but the user may need to exclude the app from battery optimization for reliable operation:
+Samsung devices include aggressive battery optimization (Adaptive Battery, App Power Monitor). On the Galaxy S22+:
 
-1. **Request exemption** — On first start, prompt the user to exclude MapsCOMS from battery optimization via `ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`.
-2. **Samsung-specific** — On Samsung devices, the "Sleeping apps" and "Deep sleeping apps" lists in Device Care may also restrict the app. Provide a link to the Samsung-specific settings in the phone UI.
+1. **Add to unrestricted apps**: Guide users to add MapsCOMS to the unrestricted apps list:
+   ```
+   Settings -> Battery -> Background usage limits -> Unrestricted apps -> MapsCOMS
+   ```
+2. **Disable deep sleeping**: Ensure MapsCOMS is not placed in the deep sleeping apps list:
+   ```
+   Settings -> Battery -> App power management -> Deep sleeping apps -> Remove MapsCOMS
+   ```
+3. **Allow auto-start**: On some Samsung devices, apps are blocked from starting after boot. Ensure the app is allowed:
+   ```
+   Settings -> Apps -> MapsCOMS -> Advanced -> Auto run -> Enable
+   ```
+4. **Optimize for screen off**: In Developer Options, ensure that background services are not restricted when the screen is off.
 
-### Performance Targets
+### Wear OS Battery Impact
 
-| Metric | Target |
-|--------|--------|
-| Notification-to-watch update latency | < 2 seconds |
-| Parser execution time | < 10 ms per notification |
-| Watch UI recomposition time | < 16 ms (60 fps on watch) |
-| Service memory footprint | < 30 MB |
-| Battery impact | < 3% per hour of active navigation |
+The watch app has minimal battery impact since it only receives data and displays it. However:
 
-### Watch-Side Performance
-
-- Compose for Wear OS runs on a lower-power GPU. Keep the UI tree shallow and avoid complex animations.
-- Use `LazyColumn` for scrollable content to avoid measuring all items at once.
-- Debounce watch UI updates to avoid excessive recomposition. Coalesce multiple incoming data updates into a single emission.
+1. **Screen wake**: Ensure the watch screen does not wake unnecessarily. Only update the display when data actually changes.
+2. **Vibration**: Use `VibrationEffect.createPredefined(EFFECT_TICK)` for short, low-energy haptics rather than long continuous vibration.
 
 ## 17. Testing Strategy
 
 ### Unit Tests
 
 | Component | Test Focus | Framework |
-|-----------|-----------|-----------|
-| `MapsNotificationParser` | Parse various notification text formats (English, Spanish, Catalan). Handle missing fields. Handle malformed text. | JUnit 5 + Kotlin Test |
-| `AlertManager` | Trigger vibration at correct threshold. Suppress vibration when disabled. Handle edge cases (remainingStops = 0, negative). | JUnit 5 + Kotlin Test |
-| `TransitDataRepository` | Emit correct values on update. Handle null (navigation end). Thread safety with concurrent updates. | JUnit 5 + Kotlin Test |
-| `WearableMessageListener` | Deserialize correct data from Data Layer messages. Handle malformed payloads. | JUnit 5 + Kotlin Test |
+|-----------|-----------|----------|
+| `TransitDataParser` | Regex matching against sample notification texts. Edge cases: missing fields, unusual formats, empty strings. | JUnit 5 + Kotlin Test |
+| `VibrationAlertManager` | Threshold logic: correct alert at threshold, no duplicate alerts, correct reset on navigation end. | JUnit 5 |
+| `TransitDataRepository` | State emission: correct updates, flow subscription, clear behavior. | JUnit 5 + Turbine |
+| `WearDataSender` | Debounce logic: correct timing, skip behavior within debounce window. | JUnit 5 |
 
 ### Integration Tests
 
-| Test | Focus | Method |
-|------|-------|--------|
-| NLSS → Parser → Repository | End-to-end data flow from notification receipt to repository update. | Instrumented test with mocked notification. |
-| Repository → Watch Message | Data flows from phone repository to watch listener. | Two-device instrumented test (phone + watch emulator or physical devices). |
-| Settings Persistence | Settings changes survive app restart. | Instrumented test with DataStore. |
+| Component | Test Focus | Framework |
+|-----------|-----------|----------|
+| NLSS + Parser | End-to-end parsing of real notification text captured from the target device. | Android Instrumented Tests |
+| Data Layer Communication | Phone-to-watch data sync in a simulated environment (mock nodes). | Android Instrumented Tests |
+| Foreground Service | Service lifecycle: start, stop, restart on boot, notification display. | Android Instrumented Tests |
 
-### On-Device Tests
+### On-Device Testing
 
-| Test | Focus | Method |
-|------|-------|--------|
-| Real Google Maps Navigation | Parse actual Google Maps notifications during a real bus/train ride. | Manual testing on Galaxy S22+ with Google Maps installed. |
-| Watch Display | Verify watch UI renders correctly with real data. | Manual testing on Galaxy Watch7. |
-| Vibration Alerts | Verify vibration triggers at correct threshold. | Manual testing on Galaxy Watch7. |
-| Battery Impact | Measure battery drain during a 1-hour navigation session. | Use Android Studio Battery Profiler on Galaxy S22+. |
-| Notification Permission Flow | Verify permission request and grant flow works correctly. | Manual testing on fresh install. |
-| Boot Restart | Verify service restarts after device reboot. | Reboot Galaxy S22+ and verify service starts. |
-
-### Test Data Examples
-
-```kotlin
-// Test case: English notification
-val englishNotification = "Line 42 • Next stop: Urquinaona • 3 stops remaining • Arrive 14:30"
-
-// Test case: Spanish notification
-val spanishNotification = "Línea 42 • Próxima parada: Urquinaona • 3 paradas más • Llegada 14:30"
-
-// Test case: Alight warning
-val alightNotification = "Alight at Sagrada Família • This is your destination stop"
-
-// Test case: Turn instruction (not transit-specific)
-val turnNotification = "Head north on Carrer de Provença for 300 m"
-// Expected: NOT parsed as transit data (no stop info)
-```
+| Scenario | Device | Notes |
+|----------|--------|-------|
+| Public transport navigation (bus) | Galaxy S22+ + Watch7 | Real-world test with actual Google Maps navigation |
+| Public transport navigation (train/metro) | Galaxy S22+ + Watch7 | Test different transit modes |
+| Multiple routes | Galaxy S22+ + Watch7 | Switch between different transit routes |
+| Notification history gap | Galaxy S22+ | Simulate missed notifications (app backgrounded) |
+| Battery drain test | Galaxy S22+ | Run navigation for 1+ hour, measure battery impact |
+| Reboot recovery | Galaxy S22+ + Watch7 | Reboot phone, verify service restarts and reconnects |
+| Permission denial | Galaxy S22+ | Test behavior when NLSS permission is revoked |
+| Watch disconnection | Galaxy S22+ + Watch7 | Disconnect watch mid-navigation, reconnect, verify data sync |
 
 ## 18. Potential Risks and Mitigations
 
 | Risk | Likelihood | Impact | Mitigation |
 |------|-----------|--------|------------|
-| Google Maps changes notification format | High | High | Implement resilient parsing with multiple text sources. Log raw notifications for debugging. Add a "format changed" detection mechanism. |
-| Notification Listener permission revoked by user | Medium | Medium | Detect permission loss via NLSS callback. Show a clear UI prompt to re-enable. |
-| Foreground service killed by system | Medium | High | Use `FOREGROUND_SERVICE_TYPE_SPECIAL_USE` with clear subtype. Request battery optimization exemption. Implement service restart via `RECEIVE_BOOT_COMPLETED`. |
-| Samsung battery optimization restricts service | High (on Samsung) | High | Provide Samsung-specific instructions in the UI. Link to Device Care settings. Request exemption via `ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`. |
-| Watch loses connection during navigation | Medium | Low | Messages are queued by the Data Layer. When reconnected, the phone sends a full update. The watch shows stale data with a timestamp until updated. |
-| Parsing produces incorrect data | Medium | Medium | Validate parsed data (e.g., remainingStops must be >= 0). If validation fails, discard the data and log the raw notification. |
-| Multiple Google Maps notifications in quick succession | Low | Low | Debounce watch updates by 500 ms. Only send the latest data after the debounce window. |
-| User starts navigation in a non-English Google Maps | High | Low | Parsing uses regex patterns that match stop names regardless of language. Route line extraction may fail for non-Latin scripts, but stop info should still parse. |
+| Google Maps changes notification format | High | High | Capture real notification text early (Step 0). Build regex to be tolerant of format changes. Add debug UI to log raw notification text. |
+| Notification not delivered to NLSS (Android 10+) | Medium | High | Run NLSS in a foreground service with proper type. Test on all target Android versions. |
+| Battery drain from foreground service | Medium | Medium | Implement service idle detection. Guide users to battery optimization settings. Debounce data sends. |
+| Wearable Data Layer connection drops | Medium | Medium | Implement reconnection logic. Queue data items if connection is lost. Show connection status in UI. |
+| Notification permission not granted by user | Low | High | Clear in-app permission flow. System settings deep link. Graceful degradation with informative UI. |
+| Samsung battery optimization kills service | High | High | Provide step-by-step guide for Samsung battery settings. Test on actual S22+ device. |
+| Google Maps notification risk note | Medium | High | Google Maps may restrict notification content visibility in future Android versions. Monitor Google Maps update notes. Consider fallback to notification history API (Android 12+) if real-time reading becomes unreliable. |
+| Parsing fails for non-English locales | Medium | Medium | Build regex patterns that handle multiple languages (English, Spanish, etc.). Capture real data in target languages during Step 0. |
 
 ## 19. Development Roadmap / Milestones
 
-### Milestone 1: Project Setup and Foundation (Week 1-2)
-- Create Android project with phone and wear modules.
-- Configure Gradle, Kotlin, Hilt, and Compose dependencies.
-- Set up MVVM architecture skeleton for both modules.
-- Implement `TransitNotificationListenerService` skeleton (no parsing).
-- Implement `WearableMessageListener` skeleton (no processing).
-- **Deliverable:** App builds and runs on both devices. NLSS receives callbacks. Data Layer connection works.
+### Phase 1: Foundation (Weeks 1-2)
+- [ ] Set up multi-module Gradle project (phone, wear, shared)
+- [ ] Configure Hilt, Coroutines, DataStore in both modules
+- [ ] Implement `TransitNotificationListenerService` skeleton
+- [ ] Implement basic notification filtering (Google Maps package name)
+- [ ] Set up Wearable Data Layer client on both phone and watch
 
-### Milestone 2: Notification Parsing (Week 3-4)
-- Implement `MapsNotificationParser` with regex-based extraction.
-- Add test cases for multiple notification formats (English, Spanish, edge cases).
-- Implement `TransitDataRepository` with `StateFlow`.
-- Connect NLSS → Parser → Repository pipeline.
-- **Deliverable:** Parser correctly extracts `TransitData` from real Google Maps notifications during a test ride.
+### Phase 2: Parsing and Data Model (Weeks 3-4)
+- [ ] Capture real Google Maps notification text on Galaxy S22+ (Step 0)
+- [ ] Develop and refine `TransitDataParser` regex patterns
+- [ ] Define `TransitData` data class with serialization
+- [ ] Write unit tests for parser against captured samples
+- [ ] Implement `TransitDataRepository` on both phone and watch
 
-### Milestone 3: Watch UI (Week 5-6)
-- Implement `NavigationScreen` and `IdleScreen` in Compose for Wear OS.
-- Connect `TransitDataFlow` to watch UI.
-- Implement progress bar and visual indicators.
-- Implement `AlertManager` with vibration.
-- **Deliverable:** Watch displays real-time transit data and triggers vibration alerts.
+### Phase 3: Watch UI (Weeks 5-6)
+- [ ] Implement watch Compose for Wear OS navigation screen
+- [ ] Connect watch UI to `TransitDataRepository` via ViewModel
+- [ ] Implement all four watch states (Idle, Active, Alert, Arrived)
+- [ ] Implement `VibrationAlertManager` with configurable threshold
+- [ ] On-device testing on Galaxy Watch7
 
-### Milestone 4: Phone UI and Settings (Week 7-8)
-- Implement `StatusScreen` and `SettingsScreen` in Jetpack Compose.
-- Implement DataStore-based settings persistence.
-- Implement permission flow (request and guide to system settings).
-- Implement foreground service with persistent notification.
-- **Deliverable:** Phone app shows service status, allows settings configuration, and manages the foreground service.
+### Phase 4: Phone UI and Integration (Weeks 7-8)
+- [ ] Implement phone Jetpack Compose settings screen
+- [ ] Implement foreground service with proper notification
+- [ ] Wire phone `TransitDataRepository` to Wearable Data Layer sender
+- [ ] Implement debounced data sending
+- [ ] End-to-end testing: notification -> parse -> send -> watch display
 
-### Milestone 5: Integration and Hardening (Week 9-10)
-- End-to-end testing on Galaxy S22+ and Galaxy Watch7.
-- Battery optimization and Doze mode testing.
-- Samsung-specific battery settings integration.
-- Error handling and edge case fixes.
-- Performance optimization (debouncing, UI responsiveness).
-- **Deliverable:** App works reliably through a complete transit journey on target devices.
+### Phase 5: Hardening and Polish (Weeks 9-10)
+- [ ] Battery optimization testing on Galaxy S22+
+- [ ] Samsung-specific battery settings guide implementation
+- [ ] Edge case handling: missing fields, unusual formats, rapid updates
+- [ ] Permission flow polish and error handling
+- [ ] Connection drop handling and reconnection logic
 
-### Milestone 6: Polish and Release Prep (Week 11-12)
-- Add nice-to-have features (quick action button, trip summary).
-- Write privacy policy and Google Play store listing.
-- Final QA testing and bug fixes.
-- Prepare release build and sign APK/AAB.
-- **Deliverable:** Release-ready APK/AAB with documentation.
+### Phase 6: Testing and Release Prep (Weeks 11-12)
+- [ ] Comprehensive on-device testing (all scenarios from Section 17)
+- [ ] Performance profiling: battery drain, memory, CPU
+- [ ] Bug fixes from testing
+- [ ] Documentation and user guide
+- [ ] Prepare release build and internal testing track
 
 ## 20. Open Questions
 
-1. **Google Maps notification format stability** — Has Google Maps changed its notification format in recent updates? Is there a way to detect format changes programmatically?
+1. **Google Maps notification format stability**: Has Google Maps changed its public transport notification format recently? Is there a changelog or community tracking this?
+2. **Notification history API fallback**: If real-time NLSS reading fails on Android 16, can the `NotificationHistory` API (API 31+) reliably recover missed navigation data?
+3. **Wear OS always-on display**: Should the watch display update the always-on display, or only when the watch face is active? This affects battery and visibility.
+4. **Multi-instance notifications**: Does Google Maps post one persistent notification that updates, or multiple notifications? This affects how we track state.
+5. **Vibration pattern standards**: What vibration patterns are standard on Wear OS for alerts? Should we use predefined `VibrationEffect` patterns or custom ones?
+6. **Watch crown interaction**: Can the Wear OS crown be used to dismiss navigation early? This requires checking the Compose for Wear OS gesture API.
+7. **Google Play Services availability**: Is the Wearable Data Layer available on all Wear OS devices, or only those with Google Play Services? What about non-Google Wear OS devices?
+8. **Notification channel IDs**: What is the exact notification channel ID used by Google Maps for navigation? This is needed for reliable filtering on Android 8+.
+9. **Cross-version testing**: Should we test on devices running Android 13-15 as well, or only on the target Android 16 device?
+10. **App distribution**: Will this app be published on Google Play, or distributed internally? This affects signing, testing tracks, and permission requirements.
 
-2. **Wearable Data Layer vs. Message API** — Should we use the Data Item API (persistent) or the Message API (fire-and-forget) for transit data? The Data Item API ensures the watch always has the latest data on wake, but the Message API has lower latency. A hybrid approach (Data Item for state, Message for alerts) may be optimal.
+<!-- TODO: fix in implementation --> 
 
-3. **Samsung Galaxy Watch7 One UI 8 Watch compatibility** — Are there any known issues with the Wearable Data Layer on One UI 8 Watch? Samsung may have custom battery management that affects background services.
+WearableDataListenerService does not exist → the correct class is WearableListenerService.
 
-4. **Notification content on Android 14** — Does Android 14 restrict notification content access for NLSS in any new way? Are there new privacy restrictions we need to account for?
+MessageClient.sendMessage(wearNode, message) → the actual signature is sendMessage(nodeId: String, path: String, data: ByteArray). WearableMessage does not exist.
 
-5. **Multi-instance Google Maps** — Can Google Maps run in parallel instances (e.g., work profile)? Should the app handle multiple notification sources?
+PutDataRequest with wear:///transit/data → the URI is constructed using PutDataRequest.create(“/transit/data”), not Uri.parse(“wear:///...”).
 
-6. **Watch face integration** — Would a watch face complication be valuable as a nice-to-have feature? This would require a separate `WatchFaceService` implementation.
+The debounce is not a Flow.debounce() → the example is a simple if (time - last < 2000) return. This causes the last event—which is usually the most important one (the current stop)—to be lost. You must use Flow.debounce() or sample().
 
-7. **Offline mode** — If the phone loses internet during navigation, Google Maps still shows stop information in its notifications. Does the app need to handle this case differently? (Likely no — the notifications still contain the same data.)
+The threshold alert must NOT be debounced → the document mentions this, but the code does not follow it. If the update that crosses the threshold falls within the debounce window, the critical vibration is lost.
 
-8. **Accessibility** — Should the watch UI support TalkBack and large text settings? Compose for Wear OS has built-in accessibility support, but we should verify it works correctly with transit data.
-
-9. **App distribution** — Will this app be published on Google Play, or distributed as a sideloaded APK? This affects the required permissions declarations and Google Play policy compliance.
-
-10. **User onboarding** — How should we guide users through the Notification Listener permission setup, which requires leaving the app and navigating system settings? Should we provide an in-app step-by-step guide?
+Translated with DeepL.com (free version)

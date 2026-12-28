@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MapsCOMS</string>
+    <string name="settings_title">MapsCOMS</string>
+    <string name="permission_banner_title">Se requiere acceso a notificaciones</string>
+    <string name="permission_banner_body">MapsCOMS necesita acceso a notificaciones para leer la navegación en transporte público de Google Maps y enviarla a tu reloj Wear OS.</string>
+    <string name="open_notification_settings">Abrir ajustes de notificaciones</string>
+    <string name="service_status_title">Estado del servicio</string>
+    <string name="service_running">Activo</string>
+    <string name="service_idle">En espera</string>
+    <string name="service_stopped">Detenido</string>
+    <string name="service_toggle_label">Monitoreo en segundo plano</string>
+    <string name="permission_label">Acceso a notificaciones</string>
+    <string name="permission_granted">Concedido</string>
+    <string name="permission_missing">Faltante</string>
+    <string name="watch_label">Reloj Wear OS</string>
+    <string name="watch_connected">Conectado (%1$d)</string>
+    <string name="watch_disconnected">Desconectado</string>
+    <string name="refresh_watch_cd">Actualizar conexión del reloj</string>
+
+    <!-- Alert & Haptic Customization -->
+    <string name="alert_settings_title">Alertas y vibración</string>
+    <string name="alert_settings_subtitle">Vibrar cuando falten estas paradas para bajar</string>
+    <string name="threshold_1_stop">1 parada</string>
+    <string name="threshold_2_stops">2 paradas</string>
+    <string name="threshold_3_stops">3 paradas</string>
+    <string name="threshold_disabled">Desactivado</string>
+    <string name="haptic_pattern_label">Patrón de vibración</string>
+    <string name="haptic_gentle">Suave</string>
+    <string name="haptic_standard">Estándar</string>
+    <string name="haptic_strong">Intenso</string>
+    <string name="haptic_continuous">Continuo</string>
+    <string name="presentation_mode_label">En pantalla apagada / 2do plano (reloj):</string>
+    <string name="presentation_foreground_temp">Abrir 8 s y volver a 2do plano</string>
+    <string name="presentation_foreground_stay">Dejar abierta en 1er plano</string>
+    <string name="presentation_notification_only">Solo mostrar notificación</string>
+
+    <!-- System Diagnostics & Samsung Battery Guide -->
+    <string name="diagnostic_title">Diagnóstico del sistema</string>
+    <string name="diagnostic_nlss_label">Acceso a notificaciones (NLSS)</string>
+    <string name="diagnostic_post_notif_label">Notificaciones del teléfono</string>
+    <string name="diagnostic_battery_label">Optimización de batería</string>
+    <string name="diagnostic_battery_unrestricted">Sin restricciones</string>
+    <string name="diagnostic_battery_optimized">Optimizada (ajustar)</string>
+    <string name="diagnostic_test_alert_button">Probar notificación y vibración</string>
+    <string name="diagnostic_test_alert_title">Prueba de Alerta</string>
+    <string name="diagnostic_test_alert_body">La vibración y notificación del teléfono funcionan correctamente.</string>
+    <string name="diagnostic_test_alert_success">Alerta de prueba ejecutada en teléfono y enviada al reloj</string>
+    <string name="diagnostic_channel_name">MapsCOMS Diagnóstico</string>
+    <string name="diagnostic_channel_desc">Notificaciones para pruebas de diagnóstico y alertas</string>
+    <string name="diagnostic_fix_button">Configurar</string>
+    <string name="samsung_battery_guide_toggle">Guía de batería Samsung / One UI</string>
+    <string name="samsung_battery_guide_body">En teléfonos Samsung Galaxy, evitá cierres en segundo plano:\n1. Ajustes → Batería → Límites de uso en segundo plano → Apps que nunca se suspenden → Agregá MapsCOMS.\n2. Info. de la app → Batería → Sin restricciones.\n3. Verificá que no esté en Apps en suspensión profunda.</string>
+
+    <!-- Advanced Diagnostics & Debug -->
+    <string name="advanced_diagnostics_toggle">Diagnóstico avanzado</string>
+    <string name="advanced_diagnostics_subtitle">Estado en vivo, captura anonimizada, simulador y crash logs</string>
+    <string name="debug_info_title">Información de depuración</string>
+    <string name="debug_no_data">Todavía no se recibieron datos de viaje.</string>
+    <string name="simulate_trip">Simular viaje de prueba</string>
+    <string name="stop_simulation">Detener simulación</string>
+    <string name="action_stop_monitoring">Detener monitoreo</string>
+    <string name="notification_monitoring_active">Monitoreando transporte público</string>
+    <string name="notification_tunnel_stalled">Túnel / sin datos (%1$d min)</string>
+    <string name="capture_title">Captura de notificación (anónima)</string>
+    <string name="capture_empty">No hay capturas de Google Maps aún.</string>
+    <string name="capture_copy_button">Copiar captura anonimizada</string>
+    <string name="capture_share_button">Compartir</string>
+    <string name="capture_clear_button">Limpiar</string>
+    <string name="capture_copied_toast">Captura anonimizada copiada al portapapeles</string>
+    <string name="crash_report_screen_title">MapsCOMS se detuvo</string>
+    <string name="crash_report_saved_path">Guardado en Android/data/com.mapscoms.app/files/crash_logs/latest_crash.txt</string>
+    <string name="crash_report_reopen_app">Reabrir</string>
+    <string name="crash_log_title">Crash Log</string>
+    <string name="crash_log_empty">No hay crashes registrados.</string>
+    <string name="crash_log_copy">Copiar</string>
+    <string name="crash_log_clear">Limpiar</string>
+    <string name="crash_log_copied_toast">Crash log copiado al portapapeles</string>
+    <string name="crash_log_share_title">Compartir Crash Log</string>
+
+    <!-- Interactive Onboarding / Tutorial -->
+    <string name="tutorial_replay_button">Tutorial</string>
+    <string name="onboarding_skip">Omitir</string>
+    <string name="onboarding_back">Atrás</string>
+    <string name="onboarding_next">Siguiente</string>
+    <string name="onboarding_finish">Empezar a usar MapsCOMS</string>
+    <string name="onboarding_step_1_badge">BIENVENIDA</string>
+    <string name="onboarding_step_1_title">No te pases nunca más de parada</string>
+    <string name="onboarding_step_1_body">MapsCOMS lleva la navegación de transporte público de Google Maps directo a tu reloj Wear OS con alertas hápticas proactivas.</string>
+    <string name="onboarding_step_2_badge">CÓMO FUNCIONA</string>
+    <string name="onboarding_step_2_title">Privado, local y automático</string>
+    <string name="onboarding_step_2_body">Iniciá cualquier viaje en colectivo, subte o tren en Google Maps. MapsCOMS lee la notificación local y sincroniza paradas, ETA y colores en tu muñeca — sin usar internet.</string>
+    <string name="onboarding_step_3_badge">PERSONALIZÁ</string>
+    <string name="onboarding_step_3_title">Ajustá tus alertas al gusto</string>
+    <string name="onboarding_step_3_body">Elegí cuántas paradas antes querés el aviso y el patrón de vibración que mejor se sienta en tu muñeca. Podés cambiarlo cuando quieras.</string>
+    <string name="onboarding_step_4_badge">CONFIGURACIÓN RÁPIDA</string>
+    <string name="onboarding_step_4_title">Dos permisos y listo</string>
+    <string name="onboarding_step_4_body">Activá el Acceso a Notificaciones para leer Google Maps y quitá las restricciones de batería para que One UI mantenga el servicio activo.</string>
+</resources>

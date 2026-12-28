@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MapsCOMS</string>
+    <string name="wear_transit_label">Transit</string>
+    <string name="wear_no_navigation">No Active Trip</string>
+    <string name="wear_start_in_maps">Start a route in Google Maps</string>
+    <string name="wear_one_stop_left">1 stop left</string>
+    <string name="wear_n_stops_left">%1$d stops left</string>
+    <string name="wear_arriving">Arriving</string>
+    <string name="wear_in_transit">In transit</string>
+    <string name="wear_stalled_pill">Tunnel · %1$d min</string>
+    <string name="wear_arrived_title">Arrived!</string>
+    <string name="wear_destination_fallback">Destination</string>
+    <string name="wear_trip_complete">Trip complete</string>
+    <string name="wear_dismiss">Dismiss</string>
+    <string name="wear_walk_to_destination">Walk to destination</string>
+    <string name="wear_walk_to_stop">Walk to stop</string>
+    <string name="wear_walk_min">%1$d min walk</string>
+    <string name="wear_board_line">Board %1$s</string>
+    <string name="wear_departs_in">Departs in %1$d min</string>
+    <string name="wear_transfer_to">Transfer to %1$s</string>
+    <string name="wear_transfer_generic">Transfer</string>
+    <string name="wear_tile_no_trip">No active trip</string>
+    <string name="wear_tile_start_maps">Start a route in Maps</string>
+    <string name="wear_tile_tap_open">Tap to open</string>
+    <string name="wear_tile_arrived">Arrived</string>
+    <string name="wear_tile_trip_done">Trip finished</string>
+    <string name="wear_alert_channel_name">Alighting alerts</string>
+    <string name="wear_alert_channel_desc">Alerts when your stop is approaching</string>
+    <string name="wear_alert_arrived_title">Arrived at %1$s!</string>
+    <string name="wear_alert_next_stop_title">Get off next stop! (%1$s)</string>
+    <string name="wear_alert_n_stops_title">Prepare to get off (%1$d stops left)</string>
+    <string name="wear_alert_current_prefix">Current: %1$s</string>
+    <string name="wear_ongoing_channel_name">Active trip (Now Bar)</string>
+    <string name="wear_ongoing_channel_desc">Shows transit progress in the watch Now Bar</string>
+</resources>

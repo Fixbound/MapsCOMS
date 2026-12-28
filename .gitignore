@@ -71,9 +71,9 @@ resAnalysis/
 verification-metadata.xml
 
 # Keystore files
-# Uncomment the following lines if you do not want to check your keystore files in.
-#*.jks
-#*.keystore
+*.jks
+*.keystore
+keystore.properties
 
 # Native library files
 # *.so
@@ -114,3 +114,9 @@ app-links.yaml
 
 # MapsCOMS specific
 .pi/
+.agents/
+.kotlin/
+android-sdk-sandbox/
+LiveTestPhotos/
+!docs/captures/
+!docs/captures/*.log

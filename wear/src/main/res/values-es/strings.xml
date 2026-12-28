@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MapsCOMS</string>
+    <string name="wear_transit_label">Transporte</string>
+    <string name="wear_no_navigation">Sin viaje activo</string>
+    <string name="wear_start_in_maps">Iniciá una ruta en Google Maps</string>
+    <string name="wear_one_stop_left">Falta 1 parada</string>
+    <string name="wear_n_stops_left">Faltan %1$d paradas</string>
+    <string name="wear_arriving">Llegando</string>
+    <string name="wear_in_transit">En viaje</string>
+    <string name="wear_stalled_pill">Túnel · %1$d min</string>
+    <string name="wear_arrived_title">¡Llegaste!</string>
+    <string name="wear_destination_fallback">Destino</string>
+    <string name="wear_trip_complete">Viaje finalizado</string>
+    <string name="wear_dismiss">Cerrar</string>
+    <string name="wear_walk_to_destination">Caminá al destino</string>
+    <string name="wear_walk_to_stop">Caminá a la parada</string>
+    <string name="wear_walk_min">%1$d min a pie</string>
+    <string name="wear_board_line">Subí a %1$s</string>
+    <string name="wear_departs_in">Sale en %1$d min</string>
+    <string name="wear_transfer_to">Combiná con %1$s</string>
+    <string name="wear_transfer_generic">Combinación</string>
+    <string name="wear_tile_no_trip">Sin viaje activo</string>
+    <string name="wear_tile_start_maps">Iniciá una ruta en Maps</string>
+    <string name="wear_tile_tap_open">Tocar para abrir</string>
+    <string name="wear_tile_arrived">Llegaste</string>
+    <string name="wear_tile_trip_done">Viaje finalizado</string>
+    <string name="wear_alert_channel_name">Alertas de bajada</string>
+    <string name="wear_alert_channel_desc">Avisos cuando faltan pocas paradas para bajar</string>
+    <string name="wear_alert_arrived_title">¡Llegaste a %1$s!</string>
+    <string name="wear_alert_next_stop_title">¡Bajate en la próxima! (%1$s)</string>
+    <string name="wear_alert_n_stops_title">Preparate para bajar (faltan %1$d paradas)</string>
+    <string name="wear_alert_current_prefix">Actual: %1$s</string>
+    <string name="wear_ongoing_channel_name">Viaje en curso (Now Bar)</string>
+    <string name="wear_ongoing_channel_desc">Muestra el estado del viaje en la barra Now Bar del reloj</string>
+</resources>
