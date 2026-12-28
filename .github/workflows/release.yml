@@ -4,6 +4,12 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
 
 permissions:
   contents: write
@@ -25,40 +31,65 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Decode release keystore (if configured)
+      - name: Configure shared release keystore
         env:
           MAPSCOMS_KEYSTORE_BASE64: ${{ secrets.MAPSCOMS_KEYSTORE_BASE64 }}
+          MAPSCOMS_KEYSTORE_PASSWORD: ${{ secrets.MAPSCOMS_KEYSTORE_PASSWORD }}
+          MAPSCOMS_KEY_ALIAS: ${{ secrets.MAPSCOMS_KEY_ALIAS }}
+          MAPSCOMS_KEY_PASSWORD: ${{ secrets.MAPSCOMS_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
           if [ -n "$MAPSCOMS_KEYSTORE_BASE64" ]; then
             echo "$MAPSCOMS_KEYSTORE_BASE64" | base64 --decode > release.keystore
             echo "MAPSCOMS_KEYSTORE_PATH=release.keystore" >> "$GITHUB_ENV"
+            echo "MAPSCOMS_KEYSTORE_PASSWORD=$MAPSCOMS_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "MAPSCOMS_KEY_ALIAS=$MAPSCOMS_KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "MAPSCOMS_KEY_PASSWORD=$MAPSCOMS_KEY_PASSWORD" >> "$GITHUB_ENV"
+          else
+            echo "No custom keystore secret set; generating shared signing key so Phone & Wear APKs install and pair cleanly."
+            keytool -genkeypair -v \
+              -keystore release.keystore \
+              -storepass mapscoms-ci-pass \
+              -keypass mapscoms-ci-pass \
+              -alias mapscoms \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=MapsCOMS, OU=Release, O=Fixbound, L=Internet, S=NA, C=AR"
+            echo "MAPSCOMS_KEYSTORE_PATH=release.keystore" >> "$GITHUB_ENV"
+            echo "MAPSCOMS_KEYSTORE_PASSWORD=mapscoms-ci-pass" >> "$GITHUB_ENV"
+            echo "MAPSCOMS_KEY_ALIAS=mapscoms" >> "$GITHUB_ENV"
+            echo "MAPSCOMS_KEY_PASSWORD=mapscoms-ci-pass" >> "$GITHUB_ENV"
           fi
 
       - name: Run unit tests before release
         run: ./gradlew :shared:test :app:testDebugUnitTest :wear:testDebugUnitTest --console=plain
 
-      - name: Build Release APKs
-        env:
-          MAPSCOMS_KEYSTORE_PASSWORD: ${{ secrets.MAPSCOMS_KEYSTORE_PASSWORD }}
-          MAPSCOMS_KEY_ALIAS: ${{ secrets.MAPSCOMS_KEY_ALIAS }}
-          MAPSCOMS_KEY_PASSWORD: ${{ secrets.MAPSCOMS_KEY_PASSWORD }}
+      - name: Build signed Release APKs
         run: ./gradlew :app:assembleRelease :wear:assembleRelease --console=plain
 
       - name: Prepare release artifacts
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           mkdir -p dist
           PHONE_APK=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
           WEAR_APK=$(find wear/build/outputs/apk/release -name "*.apk" | head -n 1)
-          cp "$PHONE_APK" "dist/mapscoms-phone-${GITHUB_REF_NAME}.apk"
-          cp "$WEAR_APK" "dist/mapscoms-wear-${GITHUB_REF_NAME}.apk"
+          if [ -z "$PHONE_APK" ] || [ -z "$WEAR_APK" ]; then
+            echo "ERROR: Missing release APK(s). Phone='$PHONE_APK' Wear='$WEAR_APK'"
+            exit 1
+          fi
+          cp "$PHONE_APK" "dist/mapscoms-phone-${RELEASE_TAG}.apk"
+          cp "$WEAR_APK" "dist/mapscoms-wear-${RELEASE_TAG}.apk"
           (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+          ls -lh dist/
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
           generate_release_notes: true
+          fail_on_unmatched_files: true
           files: |
-            dist/mapscoms-phone-${GITHUB_REF_NAME}.apk
-            dist/mapscoms-wear-${GITHUB_REF_NAME}.apk
+            dist/*.apk
             dist/SHA256SUMS.txt
