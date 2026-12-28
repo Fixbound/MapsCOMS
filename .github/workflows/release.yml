@@ -26,16 +26,20 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Decode release keystore (if configured)
-        if: ${{ secrets.MAPSCOMS_KEYSTORE_BASE64 != '' }}
+        env:
+          MAPSCOMS_KEYSTORE_BASE64: ${{ secrets.MAPSCOMS_KEYSTORE_BASE64 }}
         run: |
-          echo "${{ secrets.MAPSCOMS_KEYSTORE_BASE64 }}" | base64 --decode > release.keystore
+          chmod +x gradlew
+          if [ -n "$MAPSCOMS_KEYSTORE_BASE64" ]; then
+            echo "$MAPSCOMS_KEYSTORE_BASE64" | base64 --decode > release.keystore
+            echo "MAPSCOMS_KEYSTORE_PATH=release.keystore" >> "$GITHUB_ENV"
+          fi
 
       - name: Run unit tests before release
         run: ./gradlew :shared:test :app:testDebugUnitTest :wear:testDebugUnitTest --console=plain
 
       - name: Build Release APKs
         env:
-          MAPSCOMS_KEYSTORE_PATH: ${{ secrets.MAPSCOMS_KEYSTORE_BASE64 != '' && 'release.keystore' || '' }}
           MAPSCOMS_KEYSTORE_PASSWORD: ${{ secrets.MAPSCOMS_KEYSTORE_PASSWORD }}
           MAPSCOMS_KEY_ALIAS: ${{ secrets.MAPSCOMS_KEY_ALIAS }}
           MAPSCOMS_KEY_PASSWORD: ${{ secrets.MAPSCOMS_KEY_PASSWORD }}
