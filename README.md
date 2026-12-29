@@ -84,4 +84,4 @@ Requires **JDK 21** and **Android SDK 36**.
 
 ## License
 
-Licensed under the [MIT License](LICENSE).
+Licensed under the [MIT + No Capture License (MITNC-1.1)](LICENSE) (`LicenseRef-MITNC-1.1`, source-available, not OSI Open Source).

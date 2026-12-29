@@ -1,21 +1,26 @@
-MIT License
+MIT + No Capture License (MITNC-1.1)
+SPDX-License-Identifier: LicenseRef-MITNC-1.1
+Source-Available License (Not OSI Open Source)
 
 Copyright (c) 2026 Fixbound
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Subject to the exclusions and conditions below (including Section 2(e)), permission is hereby granted, free of charge, to any person or entity other than an Excluded Party obtaining a copy of this software, source code, research, prose, documentation, benchmarks, datasets, weights, configurations, and associated files (the "Work"), to use, copy, modify, merge, publish, distribute, sublicense, and/or sell the Work.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. NOTICE, CMI, AND FLOW-DOWN. Every copy or substantial portion of the Work must keep the above copyright notice, this entire license (including Sections 1 and 2), the SPDX identifier, and any attribution or rights-management identifier the author links to this license. Where protected as copyright management information (17 U.S.C. § 1202(c)) or electronic rights-management information, none of it may be removed or altered in copying, scraping, ingestion, or distribution. "Covered Artifact" means the Work, any substantial portion or direct modification of it, and any dataset, synthetic training corpus, benchmark, or fine-tuned weights incorporating or derived from it (not independent third-party material or unrelated end-user apps in ordinary commerce). Redistributed or sublicensed Covered Artifacts remain subject to this license. Grants under this license to Excluded Parties are void.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+2. NO CAPTURE EXCLUSION AND RESERVATION OF RIGHTS. This Section limits the grant. All text and data mining rights are expressly reserved (including EU Directive 2019/790 Art. 4(3) and equivalent laws worldwide) and licensed only to non-Excluded parties, except as non-waivable law requires. No copyright, patent, database, or other right is granted to an Excluded Party, absent written terms with the copyright holder.
+
+(a) Excluded Party. Any public or private entity whose Controlled Group trains, post-trains, or commissions a general-purpose or foundation AI model on publicly available third-party works (directly or via base models or synthetic data) and, for that model, its family, or successors:
+(i) Asymmetric Research Restriction: offers a public model that blocks or materially degrades lawful scientific, software, defensive security, or AI/ML research (including pretraining, architecture, tokenizer, optimizer, or scaling) by policy, classifier, or capability cap, while keeping an internal or privileged model free of that restriction or cap; or
+(ii) Asymmetric VIP Gating: externally offers or deploys a general-purpose frontier model or capability tier to an invitation-only, discretionarily vetted, government-selected, or exclusive partner group, but withholds substantially equivalent capabilities from the public on practically obtainable, non-discriminatory published terms ("Public Terms").
+"Controlled Group" includes parents, subsidiaries, sister companies, predecessors, assignees, joint ventures, and funded proxies. Also excluded: staff and contractors only while acting for that group, and any crawler, pipeline, harness, model, or service run by or for it.
+
+(b) Cloud and Marketplace Hosts. Cloud distributors, marketplaces, and hosts are covered only while and to the extent they host, fine-tune, evaluate, operate, or sell an excluded model for an Excluded Party.
+
+(c) Excluded Uses. Excluded Parties are strictly prohibited from exercising any rights, to access, copy, scrape, ingest, train, post-train, reinforce, distill, evaluate, benchmark, generate synthetic data from, modify, distribute, or use any Covered Artifact for any purpose ("Excluded Uses").
+
+(d) No Pass-Through; Independent Users; Good Faith. No licensee or data intermediary may sublicense, transfer, sell, curate, or knowingly supply a Covered Artifact for use by an Excluded Party; mere public hosting is not a breach. Notwithstanding any other provision of this license, an independent non-Excluded licensee may send any Covered Artifact to any third-party service for its own non-Excluded use.
+
+(e) Cure. If an entity ceases the conduct triggering exclusion under Section 2(a) and provides written notice to the licensor, its exclusion terminates 30 days after cessation, restoring prospective license rights.
+
+THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE WORK OR THE USE OR OTHER DEALINGS IN THE WORK.
