@@ -28,8 +28,8 @@ android {
         applicationId = "com.mapscoms.app"
         minSdk = 34
         targetSdk = 36
-        versionCode = 20001
-        versionName = "1.0.0"
+        versionCode = 20002
+        versionName = "1.0.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

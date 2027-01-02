@@ -28,8 +28,8 @@ android {
         applicationId = "com.mapscoms.app"
         minSdk = 33
         targetSdk = 36
-        versionCode = 10001
-        versionName = "1.0.0"
+        versionCode = 10002
+        versionName = "1.0.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -36,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -67,6 +69,9 @@ private val DismissSurface = Color(0xFF1F2937)
 fun NavigationScreen(
     viewModel: NavigationViewModel = viewModel(),
     isAmbient: Boolean = false,
+    ambientTimeText: String = "",
+    ambientBurnInTick: Int = 0,
+    onCloseApp: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -74,7 +79,10 @@ fun NavigationScreen(
         NavigationContent(
             state = uiState,
             onDismiss = viewModel::dismiss,
+            onCloseApp = onCloseApp,
             isAmbient = isAmbient,
+            ambientTimeText = ambientTimeText,
+            ambientBurnInTick = ambientBurnInTick,
             modifier = modifier
         )
     }
@@ -87,11 +95,18 @@ fun NavigationScreen(
 fun NavigationContent(
     state: NavigationUiState,
     onDismiss: () -> Unit,
+    onCloseApp: () -> Unit = {},
     isAmbient: Boolean = false,
+    ambientTimeText: String = "",
+    ambientBurnInTick: Int = 0,
     modifier: Modifier = Modifier
 ) {
     if (isAmbient) {
-        AmbientModeContent(state = state)
+        AmbientModeContent(
+            state = state,
+            timeText = ambientTimeText,
+            burnInTick = ambientBurnInTick
+        )
         return
     }
 
@@ -141,6 +156,8 @@ fun NavigationContent(
                         verticalArrangement = Arrangement.Center
                     ) {
                         WalkingLegContent(data = activeData, lineColor = lineColor)
+                        Spacer(modifier = Modifier.height(14.dp))
+                        CloseAppChip(onClick = onCloseApp)
                     }
                 }
                 TransitLegPhase.BOARDING -> {
@@ -153,6 +170,8 @@ fun NavigationContent(
                         verticalArrangement = Arrangement.Center
                     ) {
                         BoardingLegContent(data = activeData, lineColor = lineColor)
+                        Spacer(modifier = Modifier.height(14.dp))
+                        CloseAppChip(onClick = onCloseApp)
                     }
                 }
                 TransitLegPhase.RIDING -> {
@@ -192,6 +211,13 @@ fun NavigationContent(
                                 lineColor = lineColor,
                                 isAlert = isAlert
                             )
+                            Spacer(modifier = Modifier.height(14.dp))
+                            Box(
+                                modifier = Modifier.fillMaxWidth(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CloseAppChip(onClick = onCloseApp)
+                            }
                         }
                     }
                 }
@@ -205,6 +231,8 @@ fun NavigationContent(
                         verticalArrangement = Arrangement.Center
                     ) {
                         TransferLegContent(data = activeData, lineColor = lineColor)
+                        Spacer(modifier = Modifier.height(14.dp))
+                        CloseAppChip(onClick = onCloseApp)
                     }
                 }
             }
@@ -218,10 +246,11 @@ fun NavigationContent(
                 verticalArrangement = Arrangement.Center
             ) {
                 when (state) {
-                    is NavigationUiState.Idle -> IdleContent()
+                    is NavigationUiState.Idle -> IdleContent(onCloseApp = onCloseApp)
                     is NavigationUiState.DestinationReached -> DestinationReachedContent(
                         destinationStop = state.destinationStop,
-                        onDismiss = onDismiss
+                        onDismiss = onDismiss,
+                        onCloseApp = onCloseApp
                     )
                     else -> Unit
                 }
@@ -231,7 +260,7 @@ fun NavigationContent(
 }
 
 @Composable
-private fun IdleContent() {
+private fun IdleContent(onCloseApp: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
@@ -259,6 +288,27 @@ private fun IdleContent() {
         color = MutedText,
         fontSize = 14.sp,
         textAlign = TextAlign.Center
+    )
+    Spacer(modifier = Modifier.height(12.dp))
+    CloseAppChip(onClick = onCloseApp)
+}
+
+@Composable
+private fun CloseAppChip(onClick: () -> Unit) {
+    CompactChip(
+        onClick = onClick,
+        label = {
+            Text(
+                text = stringResource(id = R.string.wear_close_app),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                color = Color.White
+            )
+        },
+        colors = ChipDefaults.secondaryChipColors(
+            backgroundColor = DismissSurface,
+            contentColor = Color.White
+        )
     )
 }
 
@@ -328,7 +378,7 @@ private fun StickyTimelineHeader(
                     .padding(horizontal = 8.dp, vertical = 2.dp)
             ) {
                 Text(
-                    text = "Demorado (+${stalledMin}m)",
+                    text = stringResource(id = R.string.wear_delayed_pill, stalledMin),
                     color = AmberAlert,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
@@ -345,7 +395,7 @@ private fun StickyTimelineHeader(
             if (!destName.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "Bajás en: $destName",
+                    text = stringResource(id = R.string.wear_getting_off_at, destName),
                     color = LabelText,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
@@ -359,9 +409,9 @@ private fun StickyTimelineHeader(
         // Line 3: Alert explanation pill when approaching/next stop
         if (isAlert) {
             val alertBannerText = if (data.remainingStops == 1) {
-                "! Bajate en la próxima !"
+                stringResource(id = R.string.wear_alert_next_banner)
             } else {
-                "! Preparate para bajar !"
+                stringResource(id = R.string.wear_alert_prepare_banner)
             }
             Spacer(modifier = Modifier.height(3.dp))
             Box(
@@ -411,7 +461,11 @@ private fun WalkingLegContent(
         data.destinationStop?.takeIf { isWalkToDestination && it.isNotBlank() }
             ?: data.nextStop?.takeIf { it.isNotBlank() }
             ?: data.currentStop?.takeIf { it.isNotBlank() }
-    ) ?: if (isWalkToDestination) "Destino" else "Parada"
+    ) ?: if (isWalkToDestination) {
+        stringResource(id = R.string.wear_destination_label)
+    } else {
+        stringResource(id = R.string.wear_stop_label)
+    }
     Text(
         text = stopName,
         color = Color.White,
@@ -459,7 +513,7 @@ private fun BoardingLegContent(
         horizontalArrangement = Arrangement.Center
     ) {
         Text(
-            text = "Subí a",
+            text = stringResource(id = R.string.wear_board_label),
             color = MutedText,
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium
@@ -472,7 +526,7 @@ private fun BoardingLegContent(
     Spacer(modifier = Modifier.height(8.dp))
     Text(
         text = TransitLineColors.shortenStopName(data.nextStop)?.takeIf { it.isNotBlank() }
-            ?: "En estación",
+            ?: stringResource(id = R.string.wear_at_station),
         color = Color.White,
         fontSize = 17.sp,
         fontWeight = FontWeight.Bold,
@@ -484,7 +538,10 @@ private fun BoardingLegContent(
     data.currentStop?.takeIf { it.isNotBlank() }?.let { origin ->
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            text = "Desde ${TransitLineColors.shortenStopName(origin) ?: origin}",
+            text = stringResource(
+                id = R.string.wear_from_prefix,
+                TransitLineColors.shortenStopName(origin) ?: origin
+            ),
             color = MutedText,
             fontSize = 13.sp,
             textAlign = TextAlign.Center,
@@ -495,7 +552,7 @@ private fun BoardingLegContent(
     data.etaMinutes?.let { eta ->
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Sale en $eta min",
+            text = stringResource(id = R.string.wear_departs_in, eta),
             color = lineColor,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
@@ -522,7 +579,7 @@ private fun TransferLegContent(
         data.transferStop?.takeIf { it.isNotBlank() }
             ?: data.currentStop?.takeIf { it.isNotBlank() }
             ?: data.nextStop?.takeIf { it.isNotBlank() }
-    ) ?: "Estación de combinación"
+    ) ?: stringResource(id = R.string.wear_transfer_station_fallback)
 
     Text(
         text = transferStation,
@@ -551,7 +608,7 @@ private fun TransferLegContent(
 
         data.transferEtaMinutes?.let { eta ->
             Text(
-                text = "Sale en $eta min",
+                text = stringResource(id = R.string.wear_departs_in, eta),
                 color = lineColor,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold
@@ -561,107 +618,136 @@ private fun TransferLegContent(
 }
 
 @Composable
-private fun AmbientModeContent(state: NavigationUiState) {
-    Column(
+private fun AmbientModeContent(
+    state: NavigationUiState,
+    timeText: String = "",
+    burnInTick: Int = 0
+) {
+    val burnInOffset = when (burnInTick % 4) {
+        1 -> IntOffset(x = 3, y = 2)
+        2 -> IntOffset(x = 0, y = 4)
+        3 -> IntOffset(x = -3, y = 2)
+        else -> IntOffset.Zero
+    }
+
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(PureBlack)
-            .padding(horizontal = 20.dp, vertical = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+            .background(PureBlack),
+        contentAlignment = Alignment.Center
     ) {
-        when (state) {
-            is NavigationUiState.Active,
-            is NavigationUiState.Alert -> {
-                val data = if (state is NavigationUiState.Active) state.data else (state as NavigationUiState.Alert).data
-                val isAlert = state is NavigationUiState.Alert
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .offset { burnInOffset }
+                .padding(horizontal = 20.dp, vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            if (timeText.isNotBlank()) {
+                Text(
+                    text = timeText,
+                    color = Color(0xFFD0D5DC),
+                    fontSize = if (state is NavigationUiState.Idle) 28.sp else 20.sp,
+                    fontWeight = FontWeight.Light,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(if (state is NavigationUiState.Idle) 8.dp else 6.dp))
+            }
 
-                data.routeLine?.takeIf { it.isNotBlank() }?.let { route ->
+            when (state) {
+                is NavigationUiState.Active,
+                is NavigationUiState.Alert -> {
+                    val data = if (state is NavigationUiState.Active) state.data else (state as NavigationUiState.Alert).data
+                    val isAlert = state is NavigationUiState.Alert
+
+                    data.routeLine?.takeIf { it.isNotBlank() }?.let { route ->
+                        Text(
+                            text = route,
+                            color = Color.White,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(3.dp))
+                    }
+
+                    val stopsLabel = when {
+                        isAlert && data.remainingStops == 1 -> stringResource(id = R.string.wear_alert_next_banner)
+                        isAlert -> stringResource(id = R.string.wear_alert_prepare_banner)
+                        data.remainingStops == 1 -> stringResource(id = R.string.wear_one_stop_left)
+                        data.remainingStops > 1 -> stringResource(id = R.string.wear_n_stops_left, data.remainingStops)
+                        data.remainingStops == 0 -> stringResource(id = R.string.wear_arriving)
+                        else -> stringResource(id = R.string.wear_in_transit)
+                    }
                     Text(
-                        text = route,
+                        text = stopsLabel,
                         color = Color.White,
-                        fontSize = 16.sp,
+                        fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
-                }
 
-                val stopsLabel = when {
-                    isAlert && data.remainingStops == 1 -> "¡Bajá en la próxima!"
-                    isAlert -> "¡Preparate para bajar!"
-                    data.remainingStops == 1 -> "Falta 1 parada"
-                    data.remainingStops > 1 -> "Faltan ${data.remainingStops} paradas"
-                    data.remainingStops == 0 -> "Llegando"
-                    else -> "En viaje"
-                }
-                Text(
-                    text = stopsLabel,
-                    color = Color.White,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center
-                )
+                    val dest = TransitLineColors.shortenStopName(data.destinationStop ?: data.nextStop)
+                    if (!dest.isNullOrBlank()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = dest,
+                            color = MutedText,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Normal,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
 
-                val dest = TransitLineColors.shortenStopName(data.destinationStop ?: data.nextStop)
-                if (!dest.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(6.dp))
+                    data.etaMinutes?.let { eta ->
+                        Spacer(modifier = Modifier.height(3.dp))
+                        Text(
+                            text = "$eta min",
+                            color = LabelText,
+                            fontSize = 12.sp,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+                is NavigationUiState.DestinationReached -> {
                     Text(
-                        text = dest,
-                        color = MutedText,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Normal,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        text = stringResource(id = R.string.wear_tile_arrived),
+                        color = Color.White,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
                     )
+                    val dest = TransitLineColors.shortenStopName(state.destinationStop)
+                    if (!dest.isNullOrBlank()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = dest,
+                            color = MutedText,
+                            fontSize = 13.sp,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2
+                        )
+                    }
                 }
-
-                data.etaMinutes?.let { eta ->
-                    Spacer(modifier = Modifier.height(4.dp))
+                is NavigationUiState.Idle -> {
                     Text(
-                        text = "$eta min",
+                        text = stringResource(id = R.string.app_name),
+                        color = MutedText,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = stringResource(id = R.string.wear_no_navigation),
                         color = LabelText,
                         fontSize = 12.sp,
                         textAlign = TextAlign.Center
                     )
                 }
-            }
-            is NavigationUiState.DestinationReached -> {
-                Text(
-                    text = "Llegaste",
-                    color = Color.White,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center
-                )
-                val dest = TransitLineColors.shortenStopName(state.destinationStop)
-                if (!dest.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = dest,
-                        color = MutedText,
-                        fontSize = 14.sp,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2
-                    )
-                }
-            }
-            is NavigationUiState.Idle -> {
-                Text(
-                    text = "MapsCOMS",
-                    color = MutedText,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "Sin navegación",
-                    color = LabelText,
-                    fontSize = 12.sp,
-                    textAlign = TextAlign.Center
-                )
             }
         }
     }
@@ -670,10 +756,11 @@ private fun AmbientModeContent(state: NavigationUiState) {
 @Composable
 private fun DestinationReachedContent(
     destinationStop: String?,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onCloseApp: () -> Unit
 ) {
     Text(
-        text = "OK Arrived!",
+        text = stringResource(id = R.string.wear_arrived_title),
         color = EmeraldSuccess,
         fontSize = 18.sp,
         fontWeight = FontWeight.Bold,
@@ -682,7 +769,7 @@ private fun DestinationReachedContent(
     Spacer(modifier = Modifier.height(8.dp))
     Text(
         text = TransitLineColors.shortenStopName(destinationStop)?.takeIf { it.isNotBlank() }
-            ?: "Destination",
+            ?: stringResource(id = R.string.wear_destination_fallback),
         color = Color.White,
         fontSize = 18.sp,
         fontWeight = FontWeight.Bold,
@@ -692,26 +779,13 @@ private fun DestinationReachedContent(
     )
     Spacer(modifier = Modifier.height(4.dp))
     Text(
-        text = "Trip complete",
+        text = stringResource(id = R.string.wear_trip_complete),
         color = MutedText,
         fontSize = 14.sp,
         textAlign = TextAlign.Center
     )
     Spacer(modifier = Modifier.height(10.dp))
-    CompactChip(
-        onClick = onDismiss,
-        label = {
-            Text(
-                text = "Dismiss",
-                fontSize = 14.sp,
-                color = Color.White
-            )
-        },
-        colors = ChipDefaults.secondaryChipColors(
-            backgroundColor = DismissSurface,
-            contentColor = Color.White
-        )
-    )
+    CloseAppChip(onClick = onCloseApp)
 }
 
 @Composable
@@ -873,23 +947,26 @@ private fun TransitTimelineSection(
                                     data.nextStop ?: data.destinationStop,
                                 )
                                 if (!target.isNullOrBlank()) {
-                                    "⚠ ¡Bajás en la próxima! ($target)"
+                                    stringResource(id = R.string.wear_alert_next_subtitle, target)
                                 } else {
-                                    "⚠ ¡Bajás en la próxima!"
+                                    stringResource(id = R.string.wear_alert_next_banner)
                                 }
                             }
                             isAlert -> {
                                 val nextPart = TransitLineColors.shortenStopName(data.nextStop)
                                     ?.takeIf { it.isNotBlank() }
                                 if (nextPart != null) {
-                                    "⚠ Preparate para bajar · Sig: $nextPart"
+                                    stringResource(id = R.string.wear_alert_prepare_subtitle, nextPart)
                                 } else {
-                                    "⚠ Preparate para bajar"
+                                    stringResource(id = R.string.wear_alert_prepare_subtitle_plain)
                                 }
                             }
                             !data.nextStop.isNullOrBlank() && !isLast ->
-                                "Siguiente: ${TransitLineColors.shortenStopName(data.nextStop)}"
-                            else -> "Estación actual"
+                                stringResource(
+                                    id = R.string.wear_next_prefix,
+                                    TransitLineColors.shortenStopName(data.nextStop) ?: data.nextStop ?: ""
+                                )
+                            else -> stringResource(id = R.string.wear_current_station)
                         }
                         Text(
                             text = subtitle,
@@ -936,11 +1013,11 @@ private fun StopSection(
     val shortenedCurrent = TransitLineColors.shortenStopName(currentStop)?.takeIf { it.isNotBlank() }
     val shortenedDest = TransitLineColors.shortenStopName(destinationStop)?.takeIf { it.isNotBlank() }
     val primaryLabel = when {
-        shortenedCurrent != null -> "Current:"
-        shortenedDest != null -> "Destino:"
-        else -> "Transit:"
+        shortenedCurrent != null -> stringResource(id = R.string.wear_current_label)
+        shortenedDest != null -> stringResource(id = R.string.wear_destination_colon)
+        else -> stringResource(id = R.string.wear_transit_colon)
     }
-    val primaryValue = shortenedCurrent ?: shortenedDest ?: "En viaje"
+    val primaryValue = shortenedCurrent ?: shortenedDest ?: stringResource(id = R.string.wear_in_transit)
 
     Text(
         text = primaryLabel,
@@ -961,7 +1038,10 @@ private fun StopSection(
     if (!nextStop.isNullOrBlank()) {
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "Next: ${TransitLineColors.shortenStopName(nextStop)}",
+            text = stringResource(
+                id = R.string.wear_next_prefix,
+                TransitLineColors.shortenStopName(nextStop) ?: nextStop
+            ),
             color = MutedText,
             fontSize = 14.sp,
             textAlign = TextAlign.Center,

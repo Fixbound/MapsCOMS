@@ -8,8 +8,10 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.PowerManager
+import android.text.format.DateFormat
 import android.util.Log
 import android.view.WindowManager
+import java.util.Date
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
@@ -64,9 +66,24 @@ class MainActivity :
     private val json = Json { ignoreUnknownKeys = true }
     private var autoBackgroundJob: Job? = null
     private var isAmbientState by mutableStateOf(false)
+    private var ambientTimeText by mutableStateOf("")
+    private var ambientBurnInTick by mutableStateOf(0)
+
+    private fun refreshAmbientClock() {
+        ambientTimeText = DateFormat.getTimeFormat(this).format(Date())
+    }
+
+    private fun closeAppCompletely() {
+        autoBackgroundJob?.cancel()
+        transitDataRepository.clear()
+        vibrationAlertManager.reset()
+        ongoingTripNotificationManager.clear()
+        finishAndRemoveTask()
+    }
 
     private val ambientCallback = object : AmbientLifecycleObserver.AmbientLifecycleCallback {
         override fun onEnterAmbient(ambientDetails: AmbientLifecycleObserver.AmbientDetails) {
+            refreshAmbientClock()
             isAmbientState = true
         }
 
@@ -75,7 +92,8 @@ class MainActivity :
         }
 
         override fun onUpdateAmbient() {
-            // Low-power ambient redraw
+            refreshAmbientClock()
+            ambientBurnInTick = (ambientBurnInTick + 1) % 4
         }
     }
 
@@ -94,7 +112,7 @@ class MainActivity :
     private val closeAppReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action == ACTION_CLOSE_WATCH_APP) {
-                finishAndRemoveTask()
+                closeAppCompletely()
             }
         }
     }
@@ -102,7 +120,7 @@ class MainActivity :
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (intent?.action == ACTION_CLOSE_WATCH_APP) {
-            finishAndRemoveTask()
+            closeAppCompletely()
             return
         }
         setShowWhenLocked(true)
@@ -118,8 +136,14 @@ class MainActivity :
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_CODE_NOTIFICATIONS)
         }
         handleAlertIntent(intent)
+        refreshAmbientClock()
         setContent {
-            NavigationScreen(isAmbient = isAmbientState)
+            NavigationScreen(
+                isAmbient = isAmbientState,
+                ambientTimeText = ambientTimeText,
+                ambientBurnInTick = ambientBurnInTick,
+                onCloseApp = ::closeAppCompletely
+            )
         }
     }
 
@@ -133,7 +157,7 @@ class MainActivity :
         super.onNewIntent(intent)
         setIntent(intent)
         if (intent.action == ACTION_CLOSE_WATCH_APP) {
-            finishAndRemoveTask()
+            closeAppCompletely()
             return
         }
         handleAlertIntent(intent)
@@ -207,10 +231,7 @@ class MainActivity :
             WearablePaths.DATA_SETTINGS -> applySettingsPayload(payload)
 
             WearablePaths.MSG_STOP_MONITORING -> {
-                transitDataRepository.clear()
-                vibrationAlertManager.reset()
-                ongoingTripNotificationManager.clear()
-                finishAndRemoveTask()
+                closeAppCompletely()
             }
 
             WearablePaths.MSG_NAV_ENDED,
